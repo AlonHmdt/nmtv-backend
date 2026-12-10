@@ -8,6 +8,7 @@
     "node": ">=26.12.1 <27"
   },
   "scripts": {
+    "party:local": "node party/local.js",
     "start": "node index.js",
     "dev": "nodemon index.js"
   },
@@ -19,7 +20,8 @@
     "express": "^4.19.2",
     "express-rate-limit": "^8.2.1",
     "helmet": "^8.1.0",
-    "pg": "^8.16.3"
+    "pg": "^8.16.3",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "nodemon": "^3.1.0"

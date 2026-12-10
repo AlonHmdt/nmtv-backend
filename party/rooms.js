@@ -1,0 +1,204 @@
+const express = require('express');
+const { randomBytes, randomInt } = require('node:crypto');
+const rateLimit = require('express-rate-limit');
+const QRCode = require('qrcode');
+const { networkInterfaces } = require('node:os');
+const { mixSongs, openRound, reshuffle, decide, loadNext } = require('./mix');
+
+const ROOM_LIFE = 8 * 3600000;
+const HOST_GRACE = 120000;
+const capability = () => randomBytes(24).toString('hex');
+const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const makeCode = () => Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
+
+function createPartyRouter(catalog) {
+  const router = express.Router();
+  const rooms = new Map();
+  const expired = (room) =>
+    Date.now() - room.created >= ROOM_LIFE || Date.now() - room.hostSeen >= HOST_GRACE;
+  const sweep = () => {
+    for (const [code, room] of rooms) if (expired(room)) rooms.delete(code);
+  };
+  const cleaner = setInterval(sweep, 60000);
+  cleaner.unref();
+  const entryLimit = rateLimit({
+    windowMs: 60000,
+    max: 90,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+  });
+  router.use(express.json({ limit: '4kb' }));
+  router.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+
+  function snapshot(room, token) {
+    if (room.phase === 'open' && room.deadline && Date.now() >= room.deadline) {
+      decide(room);
+      room.version++;
+    }
+    return {
+      code: room.code,
+      version: room.version,
+      play: room.play,
+      round: room.round,
+      phase: room.phase,
+      now: token === room.host ? room.now : { title: room.now.title, bumper: !!room.now.bumper },
+      options: ['open', 'paused'].includes(room.phase) ? room.queue.slice(0, 2).map((v) => v.title) : [],
+      vote: room.votes.get(token === room.host ? room.hostVoter : token) ?? null,
+      voteVersion: room.members.get(token === room.host ? room.hostVoter : token),
+      deadline: room.phase === 'open' ? room.deadline : null,
+      result: room.result,
+      shaken: room.shaken,
+      members: room.members.size,
+    };
+  }
+  router.post('/rooms', entryLimit, async (req, res) => {
+    try {
+      const source = await catalog();
+      sweep();
+      if (rooms.size >= 30) return res.status(429).json({ error: 'All rooms are in use' });
+      let code = makeCode();
+      while (rooms.has(code)) code = makeCode();
+      const host = capability(),
+        hostVoter = capability(),
+        queue = mixSongs(source.songs, []);
+      const now = queue.shift();
+      const room = {
+        code,
+        host,
+        hostVoter,
+        catalog: source,
+        created: Date.now(),
+        hostSeen: Date.now(),
+        queue,
+        now,
+        play: 1,
+        position: 1,
+        round: 0,
+        phase: 'loading',
+        started: false,
+        version: 1,
+        deadline: null,
+        result: null,
+        shaken: false,
+        cooldown: null,
+        reserve: null,
+        history: [now.id],
+        blocked: new Set(),
+        failures: 0,
+        members: new Map([[hostVoter, 0]]),
+        votes: new Map(),
+      };
+      rooms.set(code, room);
+      res.status(201).json({ token: host, voterToken: hostVoter, state: snapshot(room, host) });
+    } catch {
+      res.status(503).json({ error: 'The music catalogue is unavailable. Try again.' });
+    }
+  });
+  router.post('/:code/join', entryLimit, (req, res) => {
+    const room = rooms.get(req.params.code);
+    if (!room || expired(room)) return res.status(404).json({ error: 'Room closed or code incorrect' });
+    if (room.members.size >= 50) return res.status(409).json({ error: 'Room is full' });
+    const token = capability();
+    room.members.set(token, 0);
+    room.version++;
+    res.json({ token, state: snapshot(room, token) });
+  });
+  router.use('/:code', (req, res, next) => {
+    const room = rooms.get(req.params.code);
+    if (!room || expired(room)) return res.status(410).json({ error: 'This party has ended' });
+    const token = req.get('Authorization')?.replace(/^Bearer /, '');
+    if (token !== room.host && !room.members.has(token))
+      return res.status(403).json({ error: 'Please join again' });
+    if (token === room.host) room.hostSeen = Date.now();
+    res.locals.room = room;
+    res.locals.token = token;
+    snapshot(room, token);
+    next();
+  });
+  router.get('/:code/state', (req, res) => res.json(snapshot(res.locals.room, res.locals.token)));
+  router.put('/:code/vote', (req, res) => {
+    const { room, token } = res.locals;
+    const voter = token === room.host ? room.hostVoter : token;
+    const { round, choice, previous } = req.body;
+    if (room.phase !== 'open' || round !== room.round || previous !== room.members.get(voter))
+      return res.status(409).json({ error: 'The ballot changed. Check your current choice.' });
+    if (choice !== null && choice !== 0 && choice !== 1) return res.sendStatus(400);
+    if (choice === null) room.votes.delete(voter);
+    else room.votes.set(voter, choice);
+    room.members.set(voter, previous + 1);
+    room.version++;
+    res.json(snapshot(room, token));
+  });
+  router.use('/:code', (req, res, next) =>
+    res.locals.token === res.locals.room.host ? next() : res.sendStatus(403),
+  );
+  router.post('/:code/invite', async (req, res) => {
+    try {
+      const origin = new URL(req.body.origin);
+      if (!['http:', 'https:'].includes(origin.protocol)) return res.sendStatus(400);
+      if (['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname)) {
+        const interfaces = networkInterfaces();
+        const addresses = [...(interfaces.en0 || []), ...Object.values(interfaces).flat()].filter(Boolean);
+        const lan = addresses.find((ip) => ip.family === 'IPv4' && !ip.internal);
+        if (lan) origin.hostname = lan.address;
+      }
+      const url = new URL('/party#' + res.locals.room.code, origin.origin).href;
+      res.json({ url, qr: await QRCode.toDataURL(url, { width: 240, margin: 3 }) });
+    } catch {
+      res.sendStatus(400);
+    }
+  });
+  router.post('/:code/event', async (req, res) => {
+    const { room, token } = res.locals;
+    const { action, play, round, remaining } = req.body;
+    if (play !== room.play) return res.json(snapshot(room, token));
+    if (action === 'shake') {
+      if (round !== room.round || room.phase !== 'open' || room.shaken)
+        return res.status(409).json({ error: 'This pair can no longer be changed' });
+      let source;
+      try {
+        source = await catalog();
+      } catch {
+        source = room.catalog;
+      }
+      snapshot(room, token);
+      if (room.play !== play || room.round !== round || room.phase !== 'open' || room.shaken)
+        return res.status(409).json({ error: 'The ballot has changed' });
+      room.catalog = source;
+      if (!reshuffle(room)) return res.status(409).json({ error: 'No fresh pair available' });
+    } else if (action === 'playing') {
+      if (!room.started) {
+        room.started = true;
+        room.failures = 0;
+        if (!room.now.bumper) {
+          room.reserve = null;
+          room.result = null;
+          openRound(room);
+        }
+      } else if (room.phase === 'paused') room.phase = 'open';
+      if (room.phase === 'open') {
+        room.deadline =
+          Number.isFinite(remaining) && remaining > 0 ? Date.now() + Math.max(0, remaining - 5) * 1000 : null;
+      }
+    } else if (action === 'pause') {
+      if (room.phase === 'open') {
+        room.phase = 'paused';
+        room.deadline = null;
+      }
+    } else if (['ended', 'skip', 'error', 'retry'].includes(action)) {
+      loadNext(room, action);
+      room.deadline = null;
+    } else return res.sendStatus(400);
+    room.version++;
+    res.json(snapshot(room, token));
+  });
+  router.delete('/:code', (req, res) => {
+    rooms.delete(res.locals.room.code);
+    res.json({ closed: true });
+  });
+  return router;
+}
+module.exports = { createPartyRouter };

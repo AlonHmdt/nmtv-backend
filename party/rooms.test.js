@@ -1,0 +1,106 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const express = require('express');
+const { createPartyRouter } = require('./rooms');
+
+test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closure', async (t) => {
+  const songs = Array.from({ length: 40 }, (_, i) => ({
+    id: String(i).padStart(11, '0'),
+    title: 'Song ' + i,
+    source: ['rock', 'hiphop', '1980s', '1990s', '2000s'][i % 5],
+  }));
+  const bumper = { id: 'test-bumper', title: 'Ident', bumper: true };
+  const app = express();
+  app.use(
+    '/party',
+    createPartyRouter(async () => ({ songs, bumpers: [bumper] })),
+  );
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  t.after(() => server.close());
+  const url = 'http://127.0.0.1:' + server.address().port + '/party/';
+  async function call(path, method = 'GET', body, token) {
+    const res = await fetch(url + path, {
+      method,
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (token || '') },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return {
+      status: res.status,
+      data: await res.text().then((x) => {
+        try {
+          return JSON.parse(x);
+        } catch {
+          return x;
+        }
+      }),
+    };
+  }
+  const created = (await call('rooms', 'POST', {})).data;
+  const host = created.token,
+    code = created.state.code;
+  const alias = created.voterToken;
+  assert.equal((await call(code + '/state', 'GET', undefined, alias)).data.members, 1);
+  assert.equal((await call(code, 'DELETE', undefined, alias)).status, 403);
+  const guest = (await call(code + '/join', 'POST', {})).data.token;
+  let state = created.state;
+  const event = async (action, extra = {}) => {
+    const reply = await call(
+      code + '/event',
+      'POST',
+      { action, play: state.play, round: state.round, ...extra },
+      host,
+    );
+    if (reply.status === 200) state = reply.data;
+    return reply;
+  };
+  const vote = (choice, round, previous, token = guest) =>
+    call(code + '/vote', 'PUT', { choice, round, previous }, token);
+  await event('playing', { remaining: 120 });
+  const oldPair = state.options,
+    oldRound = state.round,
+    first = state.now.id;
+  assert.equal((await vote(1, oldRound, 0)).status, 200);
+  assert.equal(
+    (await call(code + '/event', 'POST', { action: 'shake', play: state.play, round: oldRound }, guest))
+      .status,
+    403,
+  );
+  await event('shake');
+  assert.equal(state.now.id, first);
+  assert.ok(state.options.every((title) => !oldPair.includes(title)));
+  assert.equal((await event('shake')).status, 409);
+  assert.equal((await vote(1, oldRound, 1)).status, 409);
+  const concurrent = await Promise.all([vote(0, state.round, 1), vote(1, state.round, 1)]);
+  assert.deepEqual(concurrent.map((r) => r.status).sort(), [200, 409]);
+  const pair = state.options;
+  await vote(1, state.round, 2);
+  await event('pause');
+  assert.equal((await vote(0, state.round, 3)).status, 409);
+  await event('playing', { remaining: 60 });
+  const previousPlay = state.play;
+  await event('ended');
+  assert.equal(state.now.title, pair[1]);
+  assert.deepEqual(state.result.counts, [0, 1]);
+  await event('ended', { play: previousPlay });
+  assert.equal(state.now.title, pair[1]);
+  await event('playing', { remaining: 120 });
+  assert.ok(!state.options.includes(pair[0]));
+  const nextPair = state.options;
+  await event('ended');
+  assert.equal(state.now.id, bumper.id);
+  assert.equal(state.options.length, 0);
+  await event('ended');
+  assert.equal(state.now.title, nextPair[0]);
+  await event('error');
+  assert.equal(state.now.title, nextPair[1]);
+  await event('error');
+  await event('error');
+  assert.equal(state.phase, 'stalled');
+  await event('retry');
+  assert.equal(state.phase, 'loading');
+  assert.equal((await call(code + '/state', 'GET', undefined, guest)).data.now.id, undefined);
+  assert.equal((await call(code, 'DELETE', undefined, guest)).status, 403);
+  await call(code, 'DELETE', undefined, host);
+  assert.equal((await call(code + '/state', 'GET', undefined, guest)).status, 410);
+});
