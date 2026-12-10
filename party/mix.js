@@ -109,7 +109,7 @@ function decide(room) {
   room.queue.unshift(winner);
   room.reserve = loser;
   room.cooldown = voted ? loser.id : null;
-  room.result = { title: winner.title, counts, tied: counts[0] === counts[1] };
+  room.result = { title: winner.title, titles: [a.title, b.title], winner: index, counts, tied: counts[0] === counts[1] };
   room.phase = 'locked';
 }
 

@@ -56,7 +56,14 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   };
   const vote = (choice, round, previous, token = guest) =>
     call(code + '/vote', 'PUT', { choice, round, previous }, token);
+  assert.equal(state.phase, 'lobby');
+  assert.equal((await event('playing')).status,409);
+  assert.equal((await call(code+'/event','POST',{action:'begin',play:state.play},guest)).status,403);
+  assert.equal((await call(code+'/invite','POST',{origin:'http://example.test'},guest)).status,200);
+  await event('begin');
+  assert.equal(state.guests,1);
   await event('playing', { remaining: 120 });
+  assert.ok(Math.abs(state.deadline - Date.now() - 95500) < 500);
   const oldPair = state.options,
     oldRound = state.round,
     first = state.now.id;
@@ -78,10 +85,15 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   await event('pause');
   assert.equal((await vote(0, state.round, 3)).status, 409);
   await event('playing', { remaining: 60 });
+  await event('playing', {remaining:24});
+  assert.equal(state.phase, 'locked');
+  assert.equal((await vote(0,state.round,3)).status,409);
   const previousPlay = state.play;
   await event('ended');
   assert.equal(state.now.title, pair[1]);
   assert.deepEqual(state.result.counts, [0, 1]);
+  assert.deepEqual(state.result.titles, pair);
+  assert.equal(state.result.winner, 1);
   await event('ended', { play: previousPlay });
   assert.equal(state.now.title, pair[1]);
   await event('playing', { remaining: 120 });
@@ -99,7 +111,7 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   assert.equal(state.phase, 'stalled');
   await event('retry');
   assert.equal(state.phase, 'loading');
-  assert.equal((await call(code + '/state', 'GET', undefined, guest)).data.now.id, undefined);
+  assert.equal((await call(code + '/state', 'GET', undefined, guest)).data.now.id, state.now.id);
   assert.equal((await call(code, 'DELETE', undefined, guest)).status, 403);
   await call(code, 'DELETE', undefined, host);
   assert.equal((await call(code + '/state', 'GET', undefined, guest)).status, 410);

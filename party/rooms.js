@@ -44,7 +44,7 @@ function createPartyRouter(catalog) {
       play: room.play,
       round: room.round,
       phase: room.phase,
-      now: token === room.host ? room.now : { title: room.now.title, bumper: !!room.now.bumper },
+      now: room.phase === 'lobby' ? { title: '' } : room.now,
       options: ['open', 'paused'].includes(room.phase) ? room.queue.slice(0, 2).map((v) => v.title) : [],
       vote: room.votes.get(token === room.host ? room.hostVoter : token) ?? null,
       voteVersion: room.members.get(token === room.host ? room.hostVoter : token),
@@ -52,6 +52,7 @@ function createPartyRouter(catalog) {
       result: room.result,
       shaken: room.shaken,
       members: room.members.size,
+      guests: [...room.guestSeen.values()].filter(last => Date.now() - last < 30000).length,
     };
   }
   router.post('/rooms', entryLimit, async (req, res) => {
@@ -77,7 +78,7 @@ function createPartyRouter(catalog) {
         play: 1,
         position: 1,
         round: 0,
-        phase: 'loading',
+        phase: 'lobby',
         started: false,
         version: 1,
         deadline: null,
@@ -89,6 +90,7 @@ function createPartyRouter(catalog) {
         blocked: new Set(),
         failures: 0,
         members: new Map([[hostVoter, 0]]),
+        guestSeen: new Map(),
         votes: new Map(),
       };
       rooms.set(code, room);
@@ -103,6 +105,7 @@ function createPartyRouter(catalog) {
     if (room.members.size >= 50) return res.status(409).json({ error: 'Room is full' });
     const token = capability();
     room.members.set(token, 0);
+    room.guestSeen.set(token, Date.now());
     room.version++;
     res.json({ token, state: snapshot(room, token) });
   });
@@ -113,6 +116,7 @@ function createPartyRouter(catalog) {
     if (token !== room.host && !room.members.has(token))
       return res.status(403).json({ error: 'Please join again' });
     if (token === room.host) room.hostSeen = Date.now();
+    else if (token !== room.hostVoter) room.guestSeen.set(token, Date.now());
     res.locals.room = room;
     res.locals.token = token;
     snapshot(room, token);
@@ -132,9 +136,6 @@ function createPartyRouter(catalog) {
     room.version++;
     res.json(snapshot(room, token));
   });
-  router.use('/:code', (req, res, next) =>
-    res.locals.token === res.locals.room.host ? next() : res.sendStatus(403),
-  );
   router.post('/:code/invite', async (req, res) => {
     try {
       const origin = new URL(req.body.origin);
@@ -151,10 +152,18 @@ function createPartyRouter(catalog) {
       res.sendStatus(400);
     }
   });
+  router.use('/:code', (req, res, next) =>
+    res.locals.token === res.locals.room.host ? next() : res.sendStatus(403),
+  );
   router.post('/:code/event', async (req, res) => {
     const { room, token } = res.locals;
     const { action, play, round, remaining } = req.body;
     if (play !== room.play) return res.json(snapshot(room, token));
+    if (action === 'begin') {
+      if (room.phase === 'lobby') { room.phase = 'loading'; room.version++; }
+      return res.json(snapshot(room, token));
+    }
+    if (room.phase === 'lobby') return res.status(409).json({error:'Waiting for the host to begin'});
     if (action === 'shake') {
       if (round !== room.round || room.phase !== 'open' || room.shaken)
         return res.status(409).json({ error: 'This pair can no longer be changed' });
@@ -172,6 +181,9 @@ function createPartyRouter(catalog) {
     } else if (action === 'playing') {
       if (!room.started) {
         room.started = true;
+        // In regular TV the second caption starts at -50s, runs for 20s,
+        // fades for 0.5s, then the next title follows after another 5s.
+        room.revealBeforeEnd = remaining > 60 ? 24.5 : 5;
         room.failures = 0;
         if (!room.now.bumper) {
           room.reserve = null;
@@ -180,8 +192,9 @@ function createPartyRouter(catalog) {
         }
       } else if (room.phase === 'paused') room.phase = 'open';
       if (room.phase === 'open') {
+        if (!room.deadline && remaining > 60) room.revealBeforeEnd = 24.5;
         room.deadline =
-          Number.isFinite(remaining) && remaining > 0 ? Date.now() + Math.max(0, remaining - 5) * 1000 : null;
+          Number.isFinite(remaining) && remaining > 0 ? Date.now() + Math.max(0, remaining - (room.revealBeforeEnd || 5)) * 1000 : null;
       }
     } else if (action === 'pause') {
       if (room.phase === 'open') {
