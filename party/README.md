@@ -11,8 +11,8 @@ Use `PARTY_DIST` if the built frontend is outside the sibling worktree, `CATALOG
 
 Run `node --test party/rooms.test.js` for the room lifecycle and voting regression test. The ordinary frontend production configuration keeps the experiment disabled.
 
-## Opt-in hosted beta
+## Hosted beta
 
-Use one Render instance and the matching frontend and backend revisions. Set `PARTY_BETA=true` on the existing backend. Set `PARTY_BETA=true` in the intended Vercel environment and rebuild. Its configured build command selects `npm run build:beta` when enabled. The standard production build leaves the entry hidden. Vercel forwards `/api/party/*` to the existing NMTV Render service. The hosted server generates guest links on https://nmtv.online. Verify host and guest on the deployed HTTPS origin before inviting testers. A restart ends all rooms.
+Use one Render instance and the matching frontend and backend revisions. Production enables the room API on the existing backend and the Party frontend build on Vercel. Set `PARTY_BETA=false` on the backend and restart to turn off the room API, or on Vercel and rebuild to turn off the entry. Set it to `true` to opt in on a preview. Each open room client polls every two seconds, in addition to immediate votes, host events and the scheduled ballot-close refresh. The standard production build leaves the entry hidden. Vercel forwards `/api/party/*` to the existing NMTV Render service. The hosted server generates guest links on https://nmtv.online. Verify host and guest on the deployed HTTPS origin before inviting testers. A restart ends all rooms.
 
 Once per active minute the backend logs a JSON record named `party_metrics`. Sum its counts for rooms created, guests joined, party starts, vote submissions/changes/removals, shuffles, songs started, playback errors and explicit closures. These are windowed counts, not unique people. They exclude room codes, clip titles and tokens. Rolling back the frontend entry prevents new discovery; disabling the backend flag and restarting ends active rooms. Confirm Render usage limits and log retention in the actual account.

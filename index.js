@@ -153,8 +153,11 @@ const validationLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// Apply general rate limiter to all API routes
-if (process.env.PARTY_BETA === 'true') {
+// Party has its own limits for room entry and voting.
+const partyBetaEnabled = process.env.PARTY_BETA === undefined
+  ? process.env.NODE_ENV === 'production'
+  : process.env.PARTY_BETA === 'true';
+if (partyBetaEnabled) {
   const {createPartyRouter} = require('./party/rooms');
   const {createCatalog} = require('./party/mix');
   app.use('/api/party', createPartyRouter(createCatalog(channel => getChannelBlockWithFallback(channel)),
