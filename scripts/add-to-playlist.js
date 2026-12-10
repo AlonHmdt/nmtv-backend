@@ -20,6 +20,7 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const axios = require('axios');
 const { Pool } = require('pg');
 const { getDbSslConfig } = require('../db-ssl');
+const { cleanTitle } = require('../title-utils');
 
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -118,26 +119,6 @@ function extractPlaylistId(url) {
   throw new Error('Could not extract playlist ID from URL');
 }
 
-// Clean title by removing common suffixes
-function cleanTitle(title) {
-  return title
-    .replace(/\s*\(Official Music Video\)/gi, '')
-    .replace(/\s*\[Official Music Video\]/gi, '')
-    .replace(/\s*Official Music Video/gi, '')
-    .replace(/\s*\(Official Video\)/gi, '')
-    .replace(/\s*\[Official Video\]/gi, '')
-    .replace(/\s*Official Video/gi, '')
-    .replace(/\s*\(Official Audio\)/gi, '')
-    .replace(/\s*\[Official Audio\]/gi, '')
-    .replace(/\s*Official Audio/gi, '')
-    .replace(/\s*\(Lyric Video\)/gi, '')
-    .replace(/\s*\[Lyric Video\]/gi, '')
-    .replace(/\s*\(Lyrics\)/gi, '')
-    .replace(/\s*\[Lyrics\]/gi, '')
-    .replace(/\s*\(HD\)/gi, '')
-    .replace(/\s*\[HD\]/gi, '')
-    .trim();
-}
 
 // Parse title into artist and song
 function parseTitle(title) {
@@ -409,7 +390,8 @@ async function main() {
     
     // Determine if it's a single video or playlist
     const videoId = extractVideoId(youtubeUrl);
-    const playlistId = extractPlaylistId(youtubeUrl);
+    // A single-video URL has no playlist ID, so only look for one when it isn't a video
+    const playlistId = videoId ? null : extractPlaylistId(youtubeUrl);
     
     let youtubeVideos;
     let durations = {};

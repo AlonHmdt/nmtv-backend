@@ -9,6 +9,8 @@ require('dotenv').config();
 
 // Database service (new)
 const dbService = require('./db-service');
+const { cleanTitle } = require('./title-utils');
+const { fetchVideoYear, lookupVideoYear } = require('./year-lookup');
 const USE_DATABASE = process.env.USE_DATABASE === 'true';
 
 const app = express();
@@ -155,7 +157,6 @@ const validationLimiter = rateLimit({
 app.use('/api', apiLimiter);
 
 const API_KEY = process.env.YOUTUBE_API_KEY;
-const IMVDB_API_KEY = process.env.IMVDB_API_KEY;
 
 // Cache configuration
 const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
@@ -240,96 +241,6 @@ const BUMPER_PLAYLISTS = [
 ];
 
 const MAX_BUMPER_DURATION = 90; // 1:30 in seconds
-
-function cleanTitle(title) {
-  // Remove any brackets (parentheses, square, curly) containing "Official Music Video" or "Official Video"
-  let cleaned = title
-    .replace(/[\(\[\{][^\)\]\}]*Official\s+Music\s+Video[^\)\]\}]*[\)\]\}]/gi, '')
-    .replace(/[\(\[\{][^\)\]\}]*Official\s+Video[^\)\]\}]*[\)\]\}]/gi, '')
-    .replace(/\[HD\]/gi, '');
-
-  return cleaned.trim();
-}
-
-// Strip common YouTube noise from a song title before sending to search APIs
-function cleanSongForSearch(str) {
-  return str
-    .replace(/\s*[\(\[\{][^\)\]\}]*(official|lyric|audio|video|remaster|live|explicit|HD|HQ|4K|VEVO|visuali)[^\)\]\}]*[\)\]\}]/gi, '')
-    .replace(/\s*(ft\.|feat\.)\s+[^()\[\]]+/gi, '')
-    .trim();
-}
-
-// Try MusicBrainz with a specific recording+artist query, returns year or null
-async function queryMusicBrainz(recording, artist) {
-  const query = `recording:"${cleanSongForSearch(recording)}" AND artist:"${cleanSongForSearch(artist)}"`;
-  const url = `https://musicbrainz.org/ws/2/recording/?query=${encodeURIComponent(query)}&fmt=json&limit=3`;
-
-  const response = await axios.get(url, {
-    headers: { 'User-Agent': 'NMTV/1.0 (nmtv.online)' },
-    timeout: 8000
-  });
-
-  if (response.data?.recordings?.length > 0) {
-    const dateStr = response.data.recordings[0]['first-release-date'];
-    if (dateStr) {
-      const year = parseInt(dateStr.substring(0, 4), 10);
-      if (!isNaN(year) && year > 1900) return year;
-    }
-  }
-  return null;
-}
-
-// Fetch year from IMVDb, then MusicBrainz fallback (tries both artist/song orderings)
-async function fetchVideoYear(title, artist, song) {
-  // Try IMVDb first
-  if (IMVDB_API_KEY) {
-    try {
-      const cleanedSong = song ? cleanSongForSearch(song) : null;
-      const searchQuery = artist && cleanedSong ? `${artist} ${cleanedSong}` : title;
-      const url = `http://imvdb.com/api/v1/search/videos?q=${encodeURIComponent(searchQuery)}&limit=3`;
-
-      const response = await axios.get(url, {
-        headers: { 'IMVDB-APP-KEY': IMVDB_API_KEY },
-        timeout: 5000
-      });
-
-      if (response.data?.results?.length > 0) {
-        const results = response.data.results;
-        let match = null;
-
-        // Prefer result whose artist name matches either part (order may be swapped)
-        if (artist && song) {
-          const a = artist.toLowerCase();
-          const s = song.toLowerCase();
-          match = results.find(v =>
-            v.artists?.some(vArtist => {
-              const name = (vArtist.name || '').toLowerCase();
-              return name.includes(a) || a.includes(name) || name.includes(s) || s.includes(name);
-            })
-          );
-        }
-        match = match || results[0];
-
-        if (match?.year) return match.year;
-      }
-    } catch (err) {
-      // IMVDb failed, fall through to MusicBrainz
-    }
-  }
-
-  // Fallback: MusicBrainz — YouTube title order may be "Artist - Song" or "Song - Artist",
-  // so try both orderings and take whichever returns a result first
-  if (artist && song) {
-    try {
-      const year = await queryMusicBrainz(song, artist) || await queryMusicBrainz(artist, song);
-      if (year) return year;
-    } catch (err) {
-      // MusicBrainz failed
-    }
-  }
-
-  return null;
-}
 
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -1686,6 +1597,10 @@ async function preFetchAllPlaylists() {
   const loadTime = ((Date.now() - dataLoadingStartTime) / 1000).toFixed(2);
 }
 
+// Clips whose year lookup found nothing recently, so every play doesn't re-query the APIs
+const yearMissCache = new Map(); // videoId -> timestamp of the failed lookup
+const YEAR_MISS_TTL_MS = 12 * 60 * 60 * 1000;
+
 // IMVDb API endpoint to get video release year
 app.get('/api/video/year', async (req, res) => {
   const { title, videoId, artist, song } = req.query;
@@ -1694,8 +1609,13 @@ app.get('/api/video/year', async (req, res) => {
     return res.status(400).json({ error: 'Title parameter is required' });
   }
 
+  const missedAt = videoId && yearMissCache.get(videoId);
+  if (missedAt && Date.now() - missedAt < YEAR_MISS_TTL_MS) {
+    return res.json({ year: null });
+  }
+
   try {
-    const year = await fetchVideoYear(title || `${artist} ${song}`, artist, song);
+    const { year, failed } = await lookupVideoYear(title || `${artist} ${song}`, artist, song);
 
     if (year) {
       // Respond immediately, persist to DB in background
@@ -1706,6 +1626,10 @@ app.get('/api/video/year', async (req, res) => {
       return;
     }
 
+    if (videoId && !failed) {
+      if (yearMissCache.size >= 20000) yearMissCache.clear(); // videoId comes from the client: keep memory bounded
+      yearMissCache.set(videoId, Date.now());
+    }
     return res.json({ year: null });
   } catch (error) {
     return res.json({ year: null });
