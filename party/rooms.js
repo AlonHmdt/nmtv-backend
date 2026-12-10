@@ -11,7 +11,24 @@ const capability = () => randomBytes(24).toString('hex');
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeCode = () => Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
 
-function createPartyRouter(catalog) {
+function createPartyRouter(catalog, {publicOrigin} = {}) {
+  const totals = Object.create(null);
+  function count(event) { totals[event] = (totals[event] || 0) + 1; }
+  // Fixed event names only. No room codes, songs, addresses or member identifiers.
+  setInterval(() => {
+    if (Object.keys(totals).length) {
+      console.info(JSON.stringify({event:'party_metrics', periodSeconds:60, counts:{...totals}}));
+      for (const key of Object.keys(totals)) delete totals[key];
+    }
+  }, 60000).unref();
+  const viewId = req => String(req.get('X-Party-View') || 'default').slice(0,64);
+  function touch(room, token, req) {
+    const views = room.guestSeen.get(token) || new Map();
+    const id = viewId(req);
+    if (!views.has(id) && views.size >= 8) views.delete(views.keys().next().value);
+    views.set(id,Date.now());
+    room.guestSeen.set(token,views);
+  }
   const router = express.Router();
   const rooms = new Map();
   const expired = (room) =>
@@ -52,7 +69,7 @@ function createPartyRouter(catalog) {
       result: room.result,
       shaken: room.shaken,
       members: room.members.size,
-      guests: [...room.guestSeen.values()].filter(last => Date.now() - last < 30000).length,
+      guests: [...room.guestSeen.values()].filter(views => [...views.values()].some(last => Date.now() - last < 30000)).length,
     };
   }
   router.post('/rooms', entryLimit, async (req, res) => {
@@ -92,8 +109,9 @@ function createPartyRouter(catalog) {
         members: new Map([[hostVoter, 0]]),
         guestSeen: new Map(),
         votes: new Map(),
+        lastVote:new Map(),
       };
-      rooms.set(code, room);
+      rooms.set(code, room); count('room_created');
       res.status(201).json({ token: host, voterToken: hostVoter, state: snapshot(room, host) });
     } catch {
       res.status(503).json({ error: 'The music catalogue is unavailable. Try again.' });
@@ -105,7 +123,7 @@ function createPartyRouter(catalog) {
     if (room.members.size >= 50) return res.status(409).json({ error: 'Room is full' });
     const token = capability();
     room.members.set(token, 0);
-    room.guestSeen.set(token, Date.now());
+    touch(room, token, req); count('guest_join');
     room.version++;
     res.json({ token, state: snapshot(room, token) });
   });
@@ -116,11 +134,16 @@ function createPartyRouter(catalog) {
     if (token !== room.host && !room.members.has(token))
       return res.status(403).json({ error: 'Please join again' });
     if (token === room.host) room.hostSeen = Date.now();
-    else if (token !== room.hostVoter) room.guestSeen.set(token, Date.now());
+    else if (token !== room.hostVoter && req.method === 'GET') touch(room, token, req);
     res.locals.room = room;
     res.locals.token = token;
     snapshot(room, token);
     next();
+  });
+  router.post('/:code/leave', (req,res) => {
+    const {room,token} = res.locals;
+    if(room.guestSeen.get(token)?.delete(viewId(req))) room.version++;
+    res.json({left:true});
   });
   router.get('/:code/state', (req, res) => res.json(snapshot(res.locals.room, res.locals.token)));
   router.put('/:code/vote', (req, res) => {
@@ -130,15 +153,19 @@ function createPartyRouter(catalog) {
     if (room.phase !== 'open' || round !== room.round || previous !== room.members.get(voter))
       return res.status(409).json({ error: 'The ballot changed. Check your current choice.' });
     if (choice !== null && choice !== 0 && choice !== 1) return res.sendStatus(400);
+    if(Date.now()-(room.lastVote.get(voter)||0)<100) return res.status(429).json({error:'Please wait a moment before changing your vote.'});
+    room.lastVote.set(voter,Date.now());
+    const previousChoice = room.votes.has(voter);
     if (choice === null) room.votes.delete(voter);
     else room.votes.set(voter, choice);
+    count(choice === null ? 'vote_removed' : previousChoice ? 'vote_changed' : 'vote_cast');
     room.members.set(voter, previous + 1);
     room.version++;
     res.json(snapshot(room, token));
   });
   router.post('/:code/invite', async (req, res) => {
     try {
-      const origin = new URL(req.body.origin);
+      const origin = new URL(publicOrigin || req.body.origin);
       if (!['http:', 'https:'].includes(origin.protocol)) return res.sendStatus(400);
       if (['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname)) {
         const interfaces = networkInterfaces();
@@ -160,7 +187,7 @@ function createPartyRouter(catalog) {
     const { action, play, round, remaining } = req.body;
     if (play !== room.play) return res.json(snapshot(room, token));
     if (action === 'begin') {
-      if (room.phase === 'lobby') { room.phase = 'loading'; room.version++; }
+      if (room.phase === 'lobby') { count('party_begun'); room.phase = 'loading'; room.version++; }
       return res.json(snapshot(room, token));
     }
     if (room.phase === 'lobby') return res.status(409).json({error:'Waiting for the host to begin'});
@@ -178,8 +205,10 @@ function createPartyRouter(catalog) {
         return res.status(409).json({ error: 'The ballot has changed' });
       room.catalog = source;
       if (!reshuffle(room)) return res.status(409).json({ error: 'No fresh pair available' });
+      count('options_shuffled');
     } else if (action === 'playing') {
       if (!room.started) {
+        if (!room.now.bumper) count('song_started');
         room.started = true;
         // In regular TV the second caption starts at -50s, runs for 20s,
         // fades for 0.5s, then the next title follows after another 5s.
@@ -202,6 +231,7 @@ function createPartyRouter(catalog) {
         room.deadline = null;
       }
     } else if (['ended', 'skip', 'error', 'retry'].includes(action)) {
+      if(action==='error') count('playback_error');
       loadNext(room, action);
       room.deadline = null;
     } else return res.sendStatus(400);
@@ -209,7 +239,7 @@ function createPartyRouter(catalog) {
     res.json(snapshot(room, token));
   });
   router.delete('/:code', (req, res) => {
-    rooms.delete(res.locals.room.code);
+    count('room_closed'); rooms.delete(res.locals.room.code);
     res.json({ closed: true });
   });
   return router;

@@ -152,6 +152,12 @@ const validationLimiter = rateLimit({
 });
 
 // Apply general rate limiter to all API routes
+if (process.env.PARTY_BETA === 'true') {
+  const {createPartyRouter} = require('./party/rooms');
+  const {createCatalog} = require('./party/mix');
+  app.use('/api/party', createPartyRouter(createCatalog(channel => getChannelBlockWithFallback(channel)),
+    {publicOrigin:'https://nmtv.online'}));
+}
 app.use('/api', apiLimiter);
 
 const API_KEY = process.env.YOUTUBE_API_KEY;
@@ -803,7 +809,7 @@ async function createProgrammingBlock(playlistObj, channel, excludeVideoIds = []
   // If playlist is smaller than block size, repeat videos to fill the block
   if (blockVideos.length < blockSize) {
     // Playlist smaller than block size, repeating videos
-    while (blockVideos.length < blockSize) {
+    while (availableVideos.length && blockVideos.length < blockSize) {
       const needed = blockSize - blockVideos.length;
       blockVideos = blockVideos.concat(availableVideos.slice(0, needed));
     }
@@ -1294,6 +1300,7 @@ async function getChannelBlockWithFallback(channel, customPlaylistIds = [], excl
           artist: v.artist,
           song: v.song,
           duration: v.duration_seconds,
+          year: v.year,
           isLimited: v.is_limited,
           isBumper: false,
           playlistId: selectedPlaylist.id

@@ -43,6 +43,13 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   assert.equal((await call(code + '/state', 'GET', undefined, alias)).data.members, 1);
   assert.equal((await call(code, 'DELETE', undefined, alias)).status, 403);
   const guest = (await call(code + '/join', 'POST', {})).data.token;
+  const view = (id, method='GET', suffix='state')=>fetch(url+code+'/'+suffix,{method,headers:{Authorization:'Bearer '+guest,'X-Party-View':id}}).then(r=>r.json());
+  await view('other-tab');
+  await view('default','POST','leave');
+  assert.equal((await call(code+'/state','GET',undefined,host)).data.guests,1);
+  await view('other-tab','POST','leave');
+  assert.equal((await call(code+'/state','GET',undefined,host)).data.guests,0);
+  await view('default');
   let state = created.state;
   const event = async (action, extra = {}) => {
     const reply = await call(
@@ -78,9 +85,11 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   assert.ok(state.options.every((title) => !oldPair.includes(title)));
   assert.equal((await event('shake')).status, 409);
   assert.equal((await vote(1, oldRound, 1)).status, 409);
+  await new Promise(resolve=>setTimeout(resolve,110));
   const concurrent = await Promise.all([vote(0, state.round, 1), vote(1, state.round, 1)]);
   assert.deepEqual(concurrent.map((r) => r.status).sort(), [200, 409]);
   const pair = state.options;
+  await new Promise(resolve=>setTimeout(resolve,110));
   await vote(1, state.round, 2);
   await event('pause');
   assert.equal((await vote(0, state.round, 3)).status, 409);

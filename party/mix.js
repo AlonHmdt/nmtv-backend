@@ -43,7 +43,7 @@ function createCatalog(loadBlock) {
         if (!item || !/^[\w-]{11}$/.test(item.id)) continue;
         const title = item.artist && item.song ? item.artist + ' — ' + item.song : item.title || item.song;
         if (item.isBumper) bumpers.push({ id: item.id, title: 'Station break', bumper: true });
-        else if (title) songs.push({ id: item.id, title, source: SOURCE_CHANNELS[index] });
+        else if (title) songs.push({ id: item.id, title, artist:item.artist, song:item.song, year:item.year, source: SOURCE_CHANNELS[index] });
       }
     }
     if (new Set(songs.map((song) => song.id)).size < 8) throw Error('Too few distinct songs for a party');
@@ -109,7 +109,7 @@ function decide(room) {
   room.queue.unshift(winner);
   room.reserve = loser;
   room.cooldown = voted ? loser.id : null;
-  room.result = { title: winner.title, titles: [a.title, b.title], winner: index, counts, tied: counts[0] === counts[1] };
+  room.result = { clip:winner, title: winner.title, titles: [a.title, b.title], winner: index, counts, tied: counts[0] === counts[1] };
   room.phase = 'locked';
 }
 

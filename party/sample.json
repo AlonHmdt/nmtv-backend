@@ -5,14 +5,16 @@
       "title": "BURN IT DOWN  [4K Upgrade] - Linkin Park",
       "artist": "BURN IT DOWN  [4K Upgrade]",
       "song": "Linkin Park",
-      "duration": 234
+      "duration": 234,
+      "year": 2012
     },
     {
       "id": "IqYgNiZdfh4",
       "title": "The Drums - Money",
       "artist": "The Drums",
       "song": "Money",
-      "duration": 243
+      "duration": 243,
+      "year": 2011
     },
     {
       "id": "QA8P46Fwx_g",
@@ -22,28 +24,32 @@
     {
       "id": "YWk1v5YSGUY",
       "title": "DIIV // Blankenship",
-      "duration": 237
+      "duration": 237,
+      "year": 2019
     },
     {
       "id": "ZAn3JdtSrnY",
       "title": "Alvvays - Archie, Marry Me",
       "artist": "Alvvays",
       "song": "Archie, Marry Me",
-      "duration": 195
+      "duration": 195,
+      "year": 2013
     },
     {
       "id": "QkubQCI4Fxo",
       "title": "The 1975 - Girls",
       "artist": "The 1975",
       "song": "Girls",
-      "duration": 271
+      "duration": 271,
+      "year": 2017
     },
     {
       "id": "UkghyKKQDss",
       "title": "Wolf Alice - Fluffy",
       "artist": "Wolf Alice",
       "song": "Fluffy",
-      "duration": 197
+      "duration": 197,
+      "year": 2016
     },
     {
       "id": "xlcB9GVo_cQ",
@@ -55,28 +61,32 @@
       "title": "Kero Kero Bonito - Flyway",
       "artist": "Kero Kero Bonito",
       "song": "Flyway",
-      "duration": 119
+      "duration": 119,
+      "year": 2018
     },
     {
       "id": "uQKjI6395iU",
       "title": "The Vaccines - If You Wanna",
       "artist": "The Vaccines",
       "song": "If You Wanna",
-      "duration": 175
+      "duration": 175,
+      "year": 2015
     },
     {
       "id": "4gpu62Ps0B4",
       "title": "YUNG - NOBODY CARES",
       "artist": "YUNG",
       "song": "NOBODY CARES",
-      "duration": 196
+      "duration": 196,
+      "year": 2014
     },
     {
       "id": "SDrPghDvYA4",
       "title": "Liam Gallagher - For What It's Worth (Live At Air Studios)",
       "artist": "Liam Gallagher",
       "song": "For What It's Worth (Live At Air Studios)",
-      "duration": 269
+      "duration": 269,
+      "year": 2017
     },
     {
       "id": "CknVo9czSRM",
@@ -88,14 +98,16 @@
       "title": "Interpol - The Rover",
       "artist": "Interpol",
       "song": "The Rover ",
-      "duration": 313
+      "duration": 313,
+      "year": 2013
     },
     {
       "id": "9i1MXHGB8g0",
       "title": "Cults - Abducted",
       "artist": "Cults",
       "song": "Abducted",
-      "duration": 234
+      "duration": 234,
+      "year": 2011
     },
     {
       "id": "qT_F935QD8E",
@@ -107,14 +119,16 @@
       "title": "My Chemical Romance - I Don't Love You",
       "artist": "My Chemical Romance",
       "song": "I Don't Love You",
-      "duration": 239
+      "duration": 239,
+      "year": 2007
     },
     {
       "id": "3YxaaGgTQYM",
       "title": "Evanescence - Bring Me To Life (Official HD Music Video) ft. Paul McCoy",
       "artist": "Evanescence",
       "song": "Bring Me To Life (Official HD Music Video) ft. Paul McCoy",
-      "duration": 254
+      "duration": 254,
+      "year": 2006
     },
     {
       "id": "Ay-VVur4FIM",
@@ -126,28 +140,32 @@
       "title": "The Kooks - She Moves In Her Own Way",
       "artist": "The Kooks",
       "song": "She Moves In Her Own Way",
-      "duration": 171
+      "duration": 171,
+      "year": 2006
     },
     {
       "id": "nMsZ6wkZWhA",
       "title": "Incubus - Dig",
       "artist": "Incubus",
       "song": "Dig",
-      "duration": 257
+      "duration": 257,
+      "year": 2006
     },
     {
       "id": "BbWBRnDK_AE",
       "title": "Radiohead - Nude",
       "artist": "Radiohead",
       "song": "Nude",
-      "duration": 257
+      "duration": 257,
+      "year": 2008
     },
     {
       "id": "E_U_QP7lcNA",
       "title": "My Vitriol - Grounded - 2001",
       "artist": "My Vitriol",
       "song": "Grounded - 2001",
-      "duration": 234
+      "duration": 234,
+      "year": 2001
     },
     {
       "id": "HB9cW9Gs-_8",
@@ -159,28 +177,32 @@
       "title": "Razorlight - In The Morning",
       "artist": "Razorlight",
       "song": "In The Morning",
-      "duration": 215
+      "duration": 215,
+      "year": 2006
     },
     {
       "id": "Wq0H-1IuaY8",
       "title": "The Offspring - (Can't Get My) Head Around You",
       "artist": "The Offspring",
       "song": "(Can't Get My) Head Around You",
-      "duration": 133
+      "duration": 133,
+      "year": 2004
     },
     {
       "id": "hPC2Fp7IT7o",
       "title": "Seether - Broken ft. Amy Lee",
       "artist": "Seether",
       "song": "Broken ft. Amy Lee",
-      "duration": 263
+      "duration": 263,
+      "year": 2008
     },
     {
       "id": "7sX4K0JRIDM",
       "title": "Doves - Black And White Town (Director's Cut)",
       "artist": "Doves",
       "song": "Black And White Town (Director's Cut)",
-      "duration": 260
+      "duration": 260,
+      "year": 2005
     },
     {
       "id": "dALssHlpXd8",
@@ -192,14 +214,16 @@
       "title": "The xx - Islands",
       "artist": "The xx",
       "song": "Islands",
-      "duration": 163
+      "duration": 163,
+      "year": 2010
     },
     {
       "id": "KDMvN45sjo4",
       "title": "Audioslave - Cochise",
       "artist": "Audioslave",
       "song": "Cochise",
-      "duration": 237
+      "duration": 237,
+      "year": 2005
     },
     {
       "id": "KU4JmHu19J0",
@@ -213,14 +237,16 @@
       "title": "Fab 5: Heltah Skeltah (Sean Price) x OGC - Leflaur Leflah Eshkoshka (Official HD Music Video)",
       "artist": "Fab 5: Heltah Skeltah (Sean Price) x OGC",
       "song": "Leflaur Leflah Eshkoshka (Official HD Music Video)",
-      "duration": 239
+      "duration": 239,
+      "year": 2013
     },
     {
       "id": "_CL6n0FJZpk",
       "title": "Dr. Dre - Still D.R.E. ft. Snoop Dogg",
       "artist": "Dr. Dre",
       "song": "Still D.R.E. ft. Snoop Dogg",
-      "duration": 291
+      "duration": 291,
+      "year": 2005
     },
     {
       "id": "mKaKwNKiyGc",
@@ -232,7 +258,8 @@
       "title": "The Notorious B.I.G. - Big Poppa",
       "artist": "The Notorious B.I.G.",
       "song": "Big Poppa",
-      "duration": 262
+      "duration": 262,
+      "year": 1995
     },
     {
       "id": "EsIyW5etwrI",
@@ -246,14 +273,16 @@
       "title": "Geto Boys - The World Is A Ghetto",
       "artist": "Geto Boys",
       "song": "The World Is A Ghetto",
-      "duration": 281
+      "duration": 281,
+      "year": 1996
     },
     {
       "id": "bQ0u2jjXs_o",
       "title": "Big L - No Endz, No Skinz",
       "artist": "Big L",
       "song": "No Endz, No Skinz",
-      "duration": 207
+      "duration": 207,
+      "year": 1995
     },
     {
       "id": "Gs_9NHl6iR0",
@@ -265,14 +294,16 @@
       "title": "MC Solaar - Gangster moderne (Clip officiel)",
       "artist": "MC Solaar",
       "song": "Gangster moderne (Clip officiel)",
-      "duration": 241
+      "duration": 241,
+      "year": 2001
     },
     {
       "id": "aYYSlCa3xfw",
       "title": "Jeru The Damaja - Come Clean",
       "artist": "Jeru The Damaja",
       "song": "Come Clean",
-      "duration": 238
+      "duration": 238,
+      "year": 2009
     },
     {
       "id": "SYVcaQ1Bzu8",
@@ -284,7 +315,8 @@
       "title": "Common - I Used to Love H.E.R.",
       "artist": "Common",
       "song": "I Used to Love H.E.R.",
-      "duration": 270
+      "duration": 270,
+      "year": 2016
     },
     {
       "id": "V8FwrrKm4jc",
@@ -296,14 +328,16 @@
       "title": "LL COOL J - 4,3,2,1 ft. Method Man, Redman, DMX",
       "artist": "LL COOL J",
       "song": "4,3,2,1 ft. Method Man, Redman, DMX",
-      "duration": 222
+      "duration": 222,
+      "year": 1999
     },
     {
       "id": "CssC-DY4lO8",
       "title": "Outkast - Git Up, Git Out (Official HD Video) ft. Goodie Mob",
       "artist": "Outkast",
       "song": "Git Up, Git Out (Official HD Video) ft. Goodie Mob",
-      "duration": 446
+      "duration": 446,
+      "year": 1994
     },
     {
       "id": "cSxx0AmO3YI",
@@ -315,14 +349,16 @@
       "title": "Eminem - My Name Is (Dirty Version) (Official Music Video)",
       "artist": "Eminem",
       "song": "My Name Is (Dirty Version) (Official Music Video)",
-      "duration": 250
+      "duration": 250,
+      "year": 2000
     },
     {
       "id": "ttWQK5VXskA",
       "title": "D12 - My Band ft. Cameo",
       "artist": "D12",
       "song": "My Band ft. Cameo",
-      "duration": 336
+      "duration": 336,
+      "year": 2004
     },
     {
       "id": "rAJJ9nhBYow",
@@ -332,26 +368,30 @@
     {
       "id": "kLBn3DJGZVw",
       "title": "Sadat X Turn It Up feat. Pete Rock",
-      "duration": 250
+      "duration": 250,
+      "year": 2010
     },
     {
       "id": "ubEublECnMU",
       "title": "Eminem - Role Model",
       "artist": "Eminem",
       "song": "Role Model",
-      "duration": 239
+      "duration": 239,
+      "year": 2006
     },
     {
       "id": "udxZ9zkDzpo",
       "title": "The Game - My Life ft. Lil Wayne",
       "artist": "The Game",
       "song": "My Life ft. Lil Wayne",
-      "duration": 299
+      "duration": 299,
+      "year": 2008
     },
     {
       "id": "6NUxMgzHdic",
       "title": "Gym Class Heroes: Clothes Off!! ft. Patrick Stump [OFFICIAL VIDEO]",
-      "duration": 249
+      "duration": 249,
+      "year": 2007
     },
     {
       "id": "SuIAOlqh5eo",
@@ -370,14 +410,16 @@
       "title": "WC - The Streets  ft. Snoop Dogg, Nate Dogg",
       "artist": "WC",
       "song": "The Streets  ft. Snoop Dogg, Nate Dogg",
-      "duration": 286
+      "duration": 286,
+      "year": 2003
     },
     {
       "id": "NEFyX3BMk_w",
       "title": "Group Home - The Realness",
       "artist": "Group Home",
       "song": "The Realness",
-      "duration": 199
+      "duration": 199,
+      "year": 2010
     },
     {
       "id": "iSLdYumbKzY",
@@ -394,14 +436,16 @@
       "title": "Outkast - GhettoMusick (Official HD Video)",
       "artist": "Outkast",
       "song": "GhettoMusick (Official HD Video)",
-      "duration": 265
+      "duration": 265,
+      "year": 2003
     },
     {
       "id": "_FE194VN6c4",
       "title": "Snoop Dogg - Beautiful ft. Pharrell Williams",
       "artist": "Snoop Dogg",
       "song": "Beautiful ft. Pharrell Williams",
-      "duration": 322
+      "duration": 322,
+      "year": 2003
     }
   ],
   "1980s": [
@@ -410,14 +454,16 @@
       "title": "Tone loc - funky cold medina",
       "artist": "Tone loc",
       "song": "funky cold medina",
-      "duration": 259
+      "duration": 259,
+      "year": 1994
     },
     {
       "id": "uPudE8nDog0",
       "title": "The Human League - Don't You Want Me",
       "artist": "The Human League",
       "song": "Don't You Want Me",
-      "duration": 207
+      "duration": 207,
+      "year": 2012
     },
     {
       "id": "t-YfN2qDVgc",
@@ -429,7 +475,8 @@
       "title": "Depeche Mode - Behind the Wheel",
       "artist": "Depeche Mode",
       "song": "Behind the Wheel",
-      "duration": 251
+      "duration": 251,
+      "year": 1987
     },
     {
       "id": "-pob1sW4AjY",
@@ -443,14 +490,16 @@
       "title": "Robert Palmer - Addicted To Love",
       "artist": "Robert Palmer",
       "song": "Addicted To Love",
-      "duration": 234
+      "duration": 234,
+      "year": 1995
     },
     {
       "id": "tU2HybDGJHQ",
       "title": "The Outfield - Say It Isn't So",
       "artist": "The Outfield",
       "song": "Say It Isn't So",
-      "duration": 229
+      "duration": 229,
+      "year": 1992
     },
     {
       "id": "mB2o_Idz7LM",
@@ -462,28 +511,32 @@
       "title": "New Order - Age of Consent (2020 Remaster)",
       "artist": "New Order",
       "song": "Age of Consent (2020 Remaster)",
-      "duration": 318
+      "duration": 318,
+      "year": 2002
     },
     {
       "id": "oRkTqOdgSeY",
       "title": "The Outfield - Everytime You Cry",
       "artist": "The Outfield",
       "song": "Everytime You Cry",
-      "duration": 248
+      "duration": 248,
+      "year": 2013
     },
     {
       "id": "nUTXb-ga1fo",
       "title": "Tom Petty - I Won't Back Down",
       "artist": "Tom Petty",
       "song": "I Won't Back Down",
-      "duration": 171
+      "duration": 171,
+      "year": 1997
     },
     {
       "id": "rxwRzW6ehAU",
       "title": "Rush - Mystic Rhythms",
       "artist": "Rush",
       "song": "Mystic Rhythms",
-      "duration": 309
+      "duration": 309,
+      "year": 2004
     },
     {
       "id": "aOVWPYFaRlI",
@@ -495,14 +548,16 @@
       "title": "Billy Idol - Hot In The City",
       "artist": "Billy Idol",
       "song": "Hot In The City",
-      "duration": 237
+      "duration": 237,
+      "year": 1982
     },
     {
       "id": "hIs5StN8J-0",
       "title": "Animotion - Obsession",
       "artist": "Animotion",
       "song": "Obsession",
-      "duration": 241
+      "duration": 241,
+      "year": 2001
     },
     {
       "id": "e9fTTWhFDNE",
@@ -514,14 +569,16 @@
       "title": "Rush - Tom Sawyer",
       "artist": "Rush",
       "song": "Tom Sawyer",
-      "duration": 274
+      "duration": 274,
+      "year": 2011
     },
     {
       "id": "o5FPPoLqkCk",
       "title": "The Police - Synchronicity II",
       "artist": "The Police",
       "song": "Synchronicity II",
-      "duration": 273
+      "duration": 273,
+      "year": 1990
     },
     {
       "id": "PHJwIh1uWbk",
@@ -533,21 +590,24 @@
       "title": "The Cult - Wild Flower HD",
       "artist": "The Cult",
       "song": "Wild Flower HD",
-      "duration": 217
+      "duration": 217,
+      "year": 1995
     },
     {
       "id": "0RHENr6Xe70",
       "title": "Warrant - Down Boys",
       "artist": "Warrant",
       "song": "Down Boys",
-      "duration": 238
+      "duration": 238,
+      "year": 2004
     },
     {
       "id": "RD5b_0QB0wI",
       "title": "The Cult - Rain HD",
       "artist": "The Cult",
       "song": "Rain HD",
-      "duration": 250
+      "duration": 250,
+      "year": 1985
     },
     {
       "id": "STVcNX7anGU",
@@ -566,28 +626,32 @@
       "title": "Ozzy Osbourne - Crazy Train (Official Animated Video)",
       "artist": "Ozzy Osbourne",
       "song": "Crazy Train (Official Animated Video)",
-      "duration": 227
+      "duration": 227,
+      "year": 2025
     },
     {
       "id": "5oVBvxA0mm0",
       "title": "Mötley Crüe - Smokin In The Boys Room",
       "artist": "Mötley Crüe",
       "song": "Smokin In The Boys Room",
-      "duration": 275
+      "duration": 275,
+      "year": 2015
     },
     {
       "id": "LeYn_W14zTU",
       "title": "Joan Jett - Bad Reputation",
       "artist": "Joan Jett",
       "song": "Bad Reputation",
-      "duration": 167
+      "duration": 167,
+      "year": 1981
     },
     {
       "id": "atxUuldUcfI",
       "title": "Journey - Any Way You Want It (Official HD Video - 1980)",
       "artist": "Journey",
       "song": "Any Way You Want It (Official HD Video - 1980)",
-      "duration": 250
+      "duration": 250,
+      "year": 1990
     },
     {
       "id": "aqvFqhAm3Tg",
@@ -599,14 +663,16 @@
       "title": "Whitesnake - Love Ain't No Stranger",
       "artist": "Whitesnake",
       "song": "Love Ain't No Stranger",
-      "duration": 261
+      "duration": 261,
+      "year": 1997
     },
     {
       "id": "Icq0LlvtEy0",
       "title": "Pat Benatar - Sex As A Weapon",
       "artist": "Pat Benatar",
       "song": "Sex As A Weapon",
-      "duration": 255
+      "duration": 255,
+      "year": 1996
     },
     {
       "id": "MctqGfhdCnU",
@@ -620,14 +686,16 @@
       "title": "Blues Traveler - Hook",
       "artist": "Blues Traveler",
       "song": "Hook",
-      "duration": 259
+      "duration": 259,
+      "year": 2004
     },
     {
       "id": "x1vOVki-a1s",
       "title": "Cake - Rock 'n' Roll Lifestyle",
       "artist": "Cake",
       "song": "Rock 'n' Roll Lifestyle",
-      "duration": 254
+      "duration": 254,
+      "year": 2005
     },
     {
       "id": "PHJwIh1uWbk",
@@ -639,28 +707,32 @@
       "title": "The Toadies - Possum Kingdom",
       "artist": "The Toadies",
       "song": "Possum Kingdom",
-      "duration": 308
+      "duration": 308,
+      "year": 2014
     },
     {
       "id": "PHzOOQfhPFg",
       "title": "No Doubt - Just A Girl",
       "artist": "No Doubt",
       "song": "Just A Girl",
-      "duration": 207
+      "duration": 207,
+      "year": 1997
     },
     {
       "id": "6ZktNItwexo",
       "title": "No Doubt - Spiderwebs",
       "artist": "No Doubt",
       "song": "Spiderwebs",
-      "duration": 244
+      "duration": 244,
+      "year": 2003
     },
     {
       "id": "087CuqXhl7s",
       "title": "The Jesus and Mary Chain - Something I Cant Have (Official Video)",
       "artist": "The Jesus and Mary Chain",
       "song": "Something I Cant Have (Official Video)",
-      "duration": 183
+      "duration": 183,
+      "year": 1993
     },
     {
       "id": "q8JpflQ3lqA",
@@ -672,28 +744,32 @@
       "title": "The Smashing Pumpkins - Tonight, Tonight",
       "artist": "The Smashing Pumpkins",
       "song": "Tonight, Tonight",
-      "duration": 259
+      "duration": 259,
+      "year": 2013
     },
     {
       "id": "A-r2dri5Hmo",
       "title": "The Afghan Whigs - Come See About Me (video)",
       "artist": "The Afghan Whigs",
       "song": "Come See About Me (video)",
-      "duration": 229
+      "duration": 229,
+      "year": 1994
     },
     {
       "id": "YgSPaXgAdzE",
       "title": "Beck - Loser",
       "artist": "Beck",
       "song": "Loser",
-      "duration": 233
+      "duration": 233,
+      "year": 2022
     },
     {
       "id": "AYSbztCCTlA",
       "title": "The Smashing Pumpkins - Thirty-Three",
       "artist": "The Smashing Pumpkins",
       "song": "Thirty-Three",
-      "duration": 248
+      "duration": 248,
+      "year": 1997
     },
     {
       "id": "INnD4h961Y0",
@@ -705,14 +781,16 @@
       "title": "Alice In Chains - I Stay Away",
       "artist": "Alice In Chains",
       "song": "I Stay Away",
-      "duration": 252
+      "duration": 252,
+      "year": 2008
     },
     {
       "id": "B32yjbCSVpU",
       "title": "Ugly Kid Joe - Cats In The Cradle",
       "artist": "Ugly Kid Joe",
       "song": "Cats In The Cradle",
-      "duration": 244
+      "duration": 244,
+      "year": 2000
     },
     {
       "id": "XUoz7bfy1E0",
@@ -724,14 +802,16 @@
       "title": "Marcy Playground - St. Joe On The School Bus",
       "artist": "Marcy Playground",
       "song": "St. Joe On The School Bus",
-      "duration": 196
+      "duration": 196,
+      "year": 2001
     },
     {
       "id": "qUE4oDunYkc",
       "title": "Supergrass - Alright (Official HD Video)",
       "artist": "Supergrass",
       "song": "Alright (Official HD Video)",
-      "duration": 200
+      "duration": 200,
+      "year": 2016
     },
     {
       "id": "5_kSYe0j2q8",
@@ -743,28 +823,32 @@
       "title": "Duncan Sheik - Barely Breathing",
       "artist": "Duncan Sheik",
       "song": "Barely Breathing",
-      "duration": 250
+      "duration": 250,
+      "year": 1997
     },
     {
       "id": "6exsatE-DUk",
       "title": "Collective Soul - December (Official HD Music Video)",
       "artist": "Collective Soul",
       "song": "December (Official HD Music Video)",
-      "duration": 284
+      "duration": 284,
+      "year": 2005
     },
     {
       "id": "Mr_uHJPUlO8",
       "title": "Red Hot Chili Peppers - Give It Away",
       "artist": "Red Hot Chili Peppers",
       "song": "Give It Away",
-      "duration": 273
+      "duration": 273,
+      "year": 1995
     },
     {
       "id": "Ps317u9Rhl0",
       "title": "Bush - Everything Zen",
       "artist": "Bush",
       "song": "Everything Zen",
-      "duration": 248
+      "duration": 248,
+      "year": 1995
     },
     {
       "id": "XoZMyQhpFfY",
@@ -776,26 +860,30 @@
       "title": "Belly - Feed The Tree (Video)",
       "artist": "Belly",
       "song": "Feed The Tree (Video)",
-      "duration": 222
+      "duration": 222,
+      "year": 1995
     },
     {
       "id": "VY3HuDsHyK8",
       "title": "HELIUM (starring Mary Timony) - PAT'S TRICK (promo video)",
       "artist": "HELIUM (starring Mary Timony)",
       "song": "PAT'S TRICK (promo video)",
-      "duration": 200
+      "duration": 200,
+      "year": 2011
     },
     {
       "id": "cH_rfGBwamc",
       "title": "Hole - Violet",
       "artist": "Hole",
       "song": "Violet",
-      "duration": 210
+      "duration": 210,
+      "year": 1995
     },
     {
       "id": "IfZbFh7qlCQ",
       "title": "\"Banditos\" The Refreshments",
-      "duration": 287
+      "duration": 287,
+      "year": 1996
     },
     {
       "id": "5enskFstPk4",
@@ -807,14 +895,16 @@
       "title": "Cowboy Junkies - A Common Disaster",
       "artist": "Cowboy Junkies",
       "song": "A Common Disaster",
-      "duration": 220
+      "duration": 220,
+      "year": 1996
     },
     {
       "id": "zvMFm5nKeUc",
       "title": "Lemonheads - Mrs Robinson",
       "artist": "Lemonheads",
       "song": "Mrs Robinson",
-      "duration": 207
+      "duration": 207,
+      "year": 2016
     },
     {
       "id": "oIA8-SQpQgo",
@@ -828,14 +918,16 @@
       "title": "Eminem - Sing For The Moment (Official Music Video)",
       "artist": "Eminem",
       "song": "Sing For The Moment (Official Music Video)",
-      "duration": 326
+      "duration": 326,
+      "year": 2003
     },
     {
       "id": "kVpv8-5XWOI",
       "title": "Train - Hey, Soul Sister",
       "artist": "Train",
       "song": "Hey, Soul Sister",
-      "duration": 218
+      "duration": 218,
+      "year": 2009
     },
     {
       "id": "VKAHtn0q7I4",
@@ -847,28 +939,32 @@
       "title": "Jimmy Eat World - The Middle",
       "artist": "Jimmy Eat World",
       "song": "The Middle",
-      "duration": 174
+      "duration": 174,
+      "year": 2001
     },
     {
       "id": "WAGbq3A9HfA",
       "title": "Coldplay - The Hardest Part (Official Video)",
       "artist": "Coldplay",
       "song": "The Hardest Part (Official Video)",
-      "duration": 291
+      "duration": 291,
+      "year": 2009
     },
     {
       "id": "uLaJkbkG5NI",
       "title": "Kings Of Leon - Molly's Chambers (Official Video)",
       "artist": "Kings Of Leon",
       "song": "Molly's Chambers (Official Video)",
-      "duration": 136
+      "duration": 136,
+      "year": 2006
     },
     {
       "id": "3dm_5qWWDV8",
       "title": "Muse - Hysteria",
       "artist": "Muse",
       "song": "Hysteria",
-      "duration": 227
+      "duration": 227,
+      "year": 2005
     },
     {
       "id": "TLjjYdXaXjw",
@@ -880,26 +976,30 @@
       "title": "P!nk - Get The Party Started",
       "artist": "P!nk",
       "song": "Get The Party Started",
-      "duration": 202
+      "duration": 202,
+      "year": 2007
     },
     {
       "id": "xmLv8rfunPo",
       "title": "Sugar Ray - When It's Over",
       "artist": "Sugar Ray",
       "song": "When It's Over",
-      "duration": 255
+      "duration": 255,
+      "year": 2001
     },
     {
       "id": "3sKWrpaEw0k",
       "title": "The Cure - Cut Here",
       "artist": "The Cure",
       "song": "Cut Here",
-      "duration": 275
+      "duration": 275,
+      "year": 2009
     },
     {
       "id": "BHB_A9ZU1lU",
       "title": "Lady Sovereign Love Me Or Hate Me (Best Quali) HD",
-      "duration": 210
+      "duration": 210,
+      "year": 2006
     },
     {
       "id": "glBe2DZDG6I",
@@ -911,28 +1011,32 @@
       "title": "Hanson - If Only",
       "artist": "Hanson",
       "song": "If Only",
-      "duration": 241
+      "duration": 241,
+      "year": 2000
     },
     {
       "id": "0nxK0WaBL24",
       "title": "Ryan Adams - So Alive",
       "artist": "Ryan Adams",
       "song": "So Alive",
-      "duration": 192
+      "duration": 192,
+      "year": 2005
     },
     {
       "id": "4kMZ23T9VHE",
       "title": "blink-182 - Feeling This (Official Video)",
       "artist": "blink-182",
       "song": "Feeling This (Official Video)",
-      "duration": 189
+      "duration": 189,
+      "year": 2003
     },
     {
       "id": "v7WAHnZPIX0",
       "title": "The Horrors - 'Sea Within A Sea'",
       "artist": "The Horrors",
       "song": "'Sea Within A Sea'",
-      "duration": 504
+      "duration": 504,
+      "year": 2009
     },
     {
       "id": "E6oEywn0cuM",
@@ -944,28 +1048,32 @@
       "title": "Love Song - 311 Subtitulada",
       "artist": "Love Song",
       "song": "311 Subtitulada",
-      "duration": 216
+      "duration": 216,
+      "year": 2004
     },
     {
       "id": "xAkg4cwJp1Y",
       "title": "Kaiser Chiefs - Everyday I Love You Less and Less",
       "artist": "Kaiser Chiefs",
       "song": "Everyday I Love You Less and Less",
-      "duration": 226
+      "duration": 226,
+      "year": 2007
     },
     {
       "id": "wB2fl8StEvw",
       "title": "Jebediah - Nothing Lasts Forever",
       "artist": "Jebediah",
       "song": "Nothing Lasts Forever",
-      "duration": 252
+      "duration": 252,
+      "year": 2002
     },
     {
       "id": "8xQOb51qZ-c",
       "title": "U2 - City of Blinding Lights",
       "artist": "U2",
       "song": "City of Blinding Lights",
-      "duration": 284
+      "duration": 284,
+      "year": 2005
     },
     {
       "id": "wZn5hamc5BU",
@@ -977,28 +1085,32 @@
       "title": "Wheatus - Teenage Dirtbag",
       "artist": "Wheatus",
       "song": "Teenage Dirtbag",
-      "duration": 247
+      "duration": 247,
+      "year": 2001
     },
     {
       "id": "Y5fBdpreJiU",
       "title": "The Killers - Somebody Told Me",
       "artist": "The Killers",
       "song": "Somebody Told Me",
-      "duration": 203
+      "duration": 203,
+      "year": 2005
     },
     {
       "id": "LPAVDHo1Elc",
       "title": "The Strokes - 12:51 (Official HD Video)",
       "artist": "The Strokes",
       "song": "12:51",
-      "duration": 153
+      "duration": 153,
+      "year": 2004
     },
     {
       "id": "2q9_ZEtuTR8",
       "title": "Stereophonics - Maybe Tomorrow",
       "artist": "Stereophonics",
       "song": "Maybe Tomorrow",
-      "duration": 353
+      "duration": 353,
+      "year": 2004
     },
     {
       "id": "cnvTJoTssXg",
@@ -1008,14 +1120,16 @@
     {
       "id": "68MKLkNSMN4",
       "title": "There She Goes (Official)",
-      "duration": 166
+      "duration": 166,
+      "year": 1999
     },
     {
       "id": "pquhYpGHrlw",
       "title": "The Kooks - She Moves In Her Own Way",
       "artist": "The Kooks",
       "song": "She Moves In Her Own Way",
-      "duration": 171
+      "duration": 171,
+      "year": 2006
     },
     {
       "id": "INnD4h961Y0",
