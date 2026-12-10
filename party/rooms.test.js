@@ -71,6 +71,11 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   assert.equal(state.guests,1);
   await event('playing', { remaining: 120 });
   assert.ok(Math.abs(state.deadline - Date.now() - 95500) < 500);
+  assert.equal(state.canVote, false);
+  assert.equal((await call(code + '/state', 'GET', undefined, alias)).data.canVote, false);
+  assert.equal((await call(code + '/state', 'GET', undefined, guest)).data.canVote, true);
+  for (const credential of [host, alias])
+    assert.equal((await vote(0, state.round, 0, credential)).status, 403);
   const oldPair = state.options,
     oldRound = state.round,
     first = state.now.id;

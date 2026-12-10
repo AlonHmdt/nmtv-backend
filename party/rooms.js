@@ -63,8 +63,9 @@ function createPartyRouter(catalog, {publicOrigin} = {}) {
       phase: room.phase,
       now: room.phase === 'lobby' ? { title: '' } : room.now,
       options: ['open', 'paused'].includes(room.phase) ? room.queue.slice(0, 2).map((v) => v.title) : [],
-      vote: room.votes.get(token === room.host ? room.hostVoter : token) ?? null,
-      voteVersion: room.members.get(token === room.host ? room.hostVoter : token),
+      canVote: token !== room.host && token !== room.hostViewer,
+      vote: room.votes.get(token) ?? null,
+      voteVersion: room.members.get(token) ?? 0,
       deadline: room.phase === 'open' ? room.deadline : null,
       result: room.result,
       shaken: room.shaken,
@@ -80,13 +81,13 @@ function createPartyRouter(catalog, {publicOrigin} = {}) {
       let code = makeCode();
       while (rooms.has(code)) code = makeCode();
       const host = capability(),
-        hostVoter = capability(),
+        hostViewer = capability(),
         queue = mixSongs(source.songs, []);
       const now = queue.shift();
       const room = {
         code,
         host,
-        hostVoter,
+        hostViewer,
         catalog: source,
         created: Date.now(),
         hostSeen: Date.now(),
@@ -106,13 +107,14 @@ function createPartyRouter(catalog, {publicOrigin} = {}) {
         history: [now.id],
         blocked: new Set(),
         failures: 0,
-        members: new Map([[hostVoter, 0]]),
+        members: new Map([[hostViewer, 0]]),
         guestSeen: new Map(),
         votes: new Map(),
         lastVote:new Map(),
       };
       rooms.set(code, room); count('room_created');
-      res.status(201).json({ token: host, voterToken: hostVoter, state: snapshot(room, host) });
+      // Existing clients store this companion credential under the original response key.
+      res.status(201).json({ token: host, voterToken: hostViewer, state: snapshot(room, host) });
     } catch {
       res.status(503).json({ error: 'The music catalogue is unavailable. Try again.' });
     }
@@ -134,7 +136,7 @@ function createPartyRouter(catalog, {publicOrigin} = {}) {
     if (token !== room.host && !room.members.has(token))
       return res.status(403).json({ error: 'Please join again' });
     if (token === room.host) room.hostSeen = Date.now();
-    else if (token !== room.hostVoter && req.method === 'GET') touch(room, token, req);
+    else if (token !== room.hostViewer && req.method === 'GET') touch(room, token, req);
     res.locals.room = room;
     res.locals.token = token;
     snapshot(room, token);
@@ -148,18 +150,19 @@ function createPartyRouter(catalog, {publicOrigin} = {}) {
   router.get('/:code/state', (req, res) => res.json(snapshot(res.locals.room, res.locals.token)));
   router.put('/:code/vote', (req, res) => {
     const { room, token } = res.locals;
-    const voter = token === room.host ? room.hostVoter : token;
+    if (token === room.host || token === room.hostViewer)
+      return res.status(403).json({error: 'Only guests can vote.'});
     const { round, choice, previous } = req.body;
-    if (room.phase !== 'open' || round !== room.round || previous !== room.members.get(voter))
+    if (room.phase !== 'open' || round !== room.round || previous !== room.members.get(token))
       return res.status(409).json({ error: 'The ballot changed. Check your current choice.' });
     if (choice !== null && choice !== 0 && choice !== 1) return res.sendStatus(400);
-    if(Date.now()-(room.lastVote.get(voter)||0)<100) return res.status(429).json({error:'Please wait a moment before changing your vote.'});
-    room.lastVote.set(voter,Date.now());
-    const previousChoice = room.votes.has(voter);
-    if (choice === null) room.votes.delete(voter);
-    else room.votes.set(voter, choice);
+    if(Date.now()-(room.lastVote.get(token)||0)<100) return res.status(429).json({error:'Please wait a moment before changing your vote.'});
+    room.lastVote.set(token,Date.now());
+    const previousChoice = room.votes.has(token);
+    if (choice === null) room.votes.delete(token);
+    else room.votes.set(token, choice);
     count(choice === null ? 'vote_removed' : previousChoice ? 'vote_changed' : 'vote_cast');
-    room.members.set(voter, previous + 1);
+    room.members.set(token, previous + 1);
     room.version++;
     res.json(snapshot(room, token));
   });
