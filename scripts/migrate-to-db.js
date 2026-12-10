@@ -11,6 +11,7 @@
 const axios = require('axios');
 const { Client } = require('pg');
 const { getDbSslConfig } = require('../db-ssl');
+const { cleanTitle } = require('../title-utils');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
@@ -94,13 +95,6 @@ const BUMPER_PLAYLISTS = [
 // HELPER FUNCTIONS (from index.js)
 // ============================================
 
-function cleanTitle(title) {
-  let cleaned = title
-    .replace(/[\(\[\{][^\)\]\}]*Official\s+Music\s+Video[^\)\]\}]*[\)\]\}]/gi, '')
-    .replace(/[\(\[\{][^\)\]\}]*Official\s+Video[^\)\]\}]*[\)\]\}]/gi, '')
-    .replace(/\[HD\]/gi, '');
-  return cleaned.trim();
-}
 
 function parseTitle(title, channel = null) {
   if (channel === 'live' || channel === 'bumper') {
