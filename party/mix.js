@@ -60,8 +60,19 @@ function createCatalog(loadBlock) {
   };
 }
 
+function unavailableForBallot(room) {
+  return [...room.restsUntil.keys(), ...room.blocked];
+}
+
+function completeRound(room) {
+  room.completedRounds++;
+  for (const [id, until] of room.restsUntil) {
+    if (until <= room.completedRounds) room.restsUntil.delete(id);
+  }
+}
+
 function refill(room) {
-  const excluded = [room.now?.id, room.reserve?.id, ...room.queue.map((v) => v.id), ...room.blocked];
+  const excluded = [room.now?.id, room.reserve?.id, ...room.queue.map((v) => v.id), ...unavailableForBallot(room)];
   // Exhaust the oldest history first when the local catalogue is small.
   for (const recent of [room.history.slice(-20), room.history.slice(-4), []]) {
     const extra = mixSongs(room.catalog.songs, [...excluded, ...recent]);
@@ -83,8 +94,7 @@ function reshuffle(room) {
   const excluded = [
     room.now.id,
     ...room.queue.slice(0, 2).map((v) => v.id),
-    ...room.blocked,
-    room.cooldown,
+    ...unavailableForBallot(room),
     ...room.history.slice(-4),
   ];
   const fresh = mixSongs(room.catalog.songs, excluded);
@@ -95,21 +105,29 @@ function reshuffle(room) {
   return true;
 }
 
-function decide(room) {
+function decide(room, draw = randomInt) {
   if (!['open', 'paused'].includes(room.phase)) return;
   const [a, b] = room.queue;
   const counts = [0, 0];
   for (const choice of room.votes.values()) counts[choice]++;
-  const index = counts[1] > counts[0] ? 1 : 0;
+  const tied = counts[0] === counts[1];
+  const index = tied ? draw(2) : Number(counts[1] > counts[0]);
   const winner = index ? b : a,
     loser = index ? a : b;
   room.queue.splice(0, 2);
-  const voted = counts[0] + counts[1] > 0;
-  room.queue.splice(voted ? Math.min(2, room.queue.length) : 0, 0, loser);
+  completeRound(room);
+  let rest = 3;
+  if (counts[index] === 0) {
+    rest = 1;
+  } else if (counts[1 - index] === 0) {
+    const losses = (room.shutouts.get(loser.id) || 0) + 1;
+    room.shutouts.set(loser.id, losses);
+    rest = losses >= 2 ? Infinity : 6;
+  }
+  room.restsUntil.set(loser.id, room.completedRounds + rest);
   room.queue.unshift(winner);
   room.reserve = loser;
-  room.cooldown = voted ? loser.id : null;
-  room.result = { clip:winner, title: winner.title, titles: [a.title, b.title], winner: index, counts, tied: counts[0] === counts[1] };
+  room.result = { clip:winner, title: winner.title, titles: [a.title, b.title], winner: index, counts, tied };
   room.phase = 'locked';
 }
 
@@ -123,6 +141,8 @@ function loadNext(room, reason) {
     room.blocked.add(room.now.id);
     room.failures++;
   }
+  // When a small catalogue cannot offer two choices, one linear song counts as a rest.
+  if (room.phase === 'linear' && reason === 'ended') completeRound(room);
   decide(room);
   if (room.failures >= 3 && reason === 'error') {
     room.phase = 'stalled';
@@ -131,14 +151,18 @@ function loadNext(room, reason) {
   if (room.queue.length < 5) refill(room);
   // If the chosen song never started, promote its alternative once.
   if (reason === 'error' && !room.started && !room.now.bumper && room.reserve) {
-    const pos = room.queue.findIndex((v) => v.id === room.reserve.id);
-    if (pos >= 0) room.queue.unshift(...room.queue.splice(pos, 1));
+    if (!room.blocked.has(room.reserve.id)) room.queue.unshift(room.reserve);
     room.reserve = null;
     room.result = null;
   }
   const breakDue = !room.now.bumper && [2, 6, 10, 12].includes(room.position) && reason !== 'error';
   const bumper = breakDue && shuffled(room.catalog.bumpers).find((v) => !room.blocked.has(v.id));
-  const next = bumper || room.queue.shift();
+  let next = bumper || room.queue.shift();
+  if (!next) {
+    // Keep playback moving without putting a resting song on the ballot.
+    const playable = mixSongs(room.catalog.songs, [...room.blocked, room.now.id]);
+    next = playable.find(song => room.restsUntil.get(song.id) !== Infinity);
+  }
   if (!next) {
     room.phase = 'stalled';
     return;

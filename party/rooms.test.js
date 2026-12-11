@@ -133,9 +133,12 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   assert.equal(state.now.id, bumper.id);
   assert.equal(state.options.length, 0);
   await event('ended');
-  assert.equal(state.now.title, nextPair[0]);
+  const draw = state.result;
+  assert.equal(draw.tied, true);
+  assert.deepEqual(draw.counts, [0, 0]);
+  assert.equal(state.now.title, nextPair[draw.winner]);
   await event('error');
-  assert.equal(state.now.title, nextPair[1]);
+  assert.equal(state.now.title, nextPair[1 - draw.winner]);
   await event('error');
   await event('error');
   assert.equal(state.phase, 'stalled');
