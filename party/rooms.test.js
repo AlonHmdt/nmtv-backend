@@ -43,12 +43,28 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   assert.equal((await call(code + '/state', 'GET', undefined, alias)).data.members, 1);
   assert.equal((await call(code, 'DELETE', undefined, alias)).status, 403);
   const guest = (await call(code + '/join', 'POST', {})).data.token;
-  const view = (id, method='GET', suffix='state')=>fetch(url+code+'/'+suffix,{method,headers:{Authorization:'Bearer '+guest,'X-Party-View':id}}).then(r=>r.json());
+  const view = (id, method='GET', suffix='state', visibility='visible') => fetch(url+code+'/'+suffix, {
+    method,
+    headers: {Authorization:'Bearer '+guest, 'X-Party-View':id, 'X-Party-Visibility':visibility},
+  }).then(r=>r.json());
   await view('other-tab');
   await view('default','POST','leave');
   assert.equal((await call(code+'/state','GET',undefined,host)).data.guests,1);
   await view('other-tab','POST','leave');
   assert.equal((await call(code+'/state','GET',undefined,host)).data.guests,0);
+  let now = Date.now();
+  const clock = t.mock.method(Date, 'now', () => now);
+  await view('default', 'GET', 'state', 'hidden');
+  now += 35000;
+  assert.equal((await call(code+'/state','GET',undefined,host)).data.guests,1);
+  await view('default','POST','leave');
+  assert.equal((await call(code+'/state','GET',undefined,host)).data.guests,0);
+  await view('default', 'GET', 'state', 'hidden');
+  await view('default');
+  now += 35000;
+  assert.equal((await call(code+'/state','GET',undefined,host)).data.guests,0);
+  // Restore time after moving the lease clock 70 seconds ahead. Refresh host state below.
+  clock.mock.restore();
   await view('default');
   let state = created.state;
   const event = async (action, extra = {}) => {

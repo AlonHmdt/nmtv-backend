@@ -7,6 +7,9 @@ const { mixSongs, openRound, reshuffle, decide, loadNext } = require('./mix');
 
 const ROOM_LIFE = 8 * 3600000;
 const HOST_GRACE = 120000;
+const GUEST_GRACE = 30000;
+// Phones can freeze a hidden tab, so retain it longer if it sent a hidden heartbeat.
+const HIDDEN_GUEST_GRACE = 5 * 60000;
 const capability = () => randomBytes(24).toString('hex');
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeCode = () => Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
@@ -26,7 +29,8 @@ function createPartyRouter(catalog, {publicOrigin} = {}) {
     const views = room.guestSeen.get(token) || new Map();
     const id = viewId(req);
     if (!views.has(id) && views.size >= 8) views.delete(views.keys().next().value);
-    views.set(id,Date.now());
+    const grace = req.get('X-Party-Visibility') === 'hidden' ? HIDDEN_GUEST_GRACE : GUEST_GRACE;
+    views.set(id, Date.now() + grace);
     room.guestSeen.set(token,views);
   }
   const router = express.Router();
@@ -55,6 +59,7 @@ function createPartyRouter(catalog, {publicOrigin} = {}) {
       decide(room);
       room.version++;
     }
+    const now = Date.now();
     return {
       code: room.code,
       version: room.version,
@@ -70,7 +75,7 @@ function createPartyRouter(catalog, {publicOrigin} = {}) {
       result: room.result,
       shaken: room.shaken,
       members: room.members.size,
-      guests: [...room.guestSeen.values()].filter(views => [...views.values()].some(last => Date.now() - last < 30000)).length,
+      guests: [...room.guestSeen.values()].filter(views => [...views.values()].some(expiresAt => now < expiresAt)).length,
     };
   }
   router.post('/rooms', entryLimit, async (req, res) => {
