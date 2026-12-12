@@ -132,3 +132,13 @@ INSERT INTO channels (id, name, icon, is_easter_egg) VALUES
   ('shows', 'Shows', '🎬', FALSE),
   ('random', 'Random', '🎲', FALSE),
   ('noa', 'NOA', '🎵', TRUE);
+
+-- Party metadata only. Genius supplies lyrics directly to the guest.
+CREATE TABLE IF NOT EXISTS party_song_info (
+  clip_id text NOT NULL,
+  provider text NOT NULL,
+  payload jsonb,
+  expires_at timestamptz NOT NULL,
+  PRIMARY KEY (clip_id, provider)
+);
+ALTER TABLE party_song_info ENABLE ROW LEVEL SECURITY;

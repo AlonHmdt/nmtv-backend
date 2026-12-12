@@ -1,4 +1,5 @@
 // Local-only entry point. A snapshot of public music blocks also works without a catalogue process.
+require('dotenv').config();
 const express = require('express');
 const path = require('node:path');
 const { existsSync, readFileSync } = require('node:fs');

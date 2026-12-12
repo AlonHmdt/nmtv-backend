@@ -34,7 +34,7 @@ async function musicBrainzGetWithRetry(url, retries = 2) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await axios.get(url, {
-        headers: { 'User-Agent': 'NMTV/1.0 (nmtv.online)' },
+        headers: { 'User-Agent': 'NMTV/1.0 (https://nmtv.online)' },
         timeout: 8000
       });
     } catch (err) {
@@ -132,4 +132,4 @@ async function fetchVideoYear(title, artist, song) {
   return (await lookupVideoYear(title, artist, song)).year;
 }
 
-module.exports = { fetchVideoYear, lookupVideoYear, cleanSongForSearch };
+module.exports = { throttledMusicBrainzGet, fetchVideoYear, lookupVideoYear, cleanSongForSearch };

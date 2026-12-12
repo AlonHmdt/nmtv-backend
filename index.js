@@ -161,7 +161,7 @@ if (partyBetaEnabled) {
   const {createPartyRouter} = require('./party/rooms');
   const {createCatalog} = require('./party/mix');
   app.use('/api/party', createPartyRouter(createCatalog(channel => getChannelBlockWithFallback(channel)),
-    {publicOrigin:'https://nmtv.online'}));
+    {publicOrigin:'https://nmtv.online',songInfo:require('./party/song-info').createSongInfo(process.env.DATABASE_URL ? dbService.getPool() : null)}));
 }
 app.use('/api', apiLimiter);
 

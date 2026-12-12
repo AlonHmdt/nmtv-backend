@@ -14,7 +14,7 @@ const capability = () => randomBytes(24).toString('hex');
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeCode = () => Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
 
-function createPartyRouter(catalog, {publicOrigin} = {}) {
+function createPartyRouter(catalog, {publicOrigin, songInfo = require("./song-info").createSongInfo()} = {}) {
   const totals = Object.create(null);
   function count(event) { totals[event] = (totals[event] || 0) + 1; }
   // Fixed event names only. No room codes, songs, addresses or member identifiers.
@@ -63,6 +63,7 @@ function createPartyRouter(catalog, {publicOrigin} = {}) {
     return {
       code: room.code,
       version: room.version,
+      songInfo: token !== room.host && room.phase !== "lobby" && !room.now.bumper ? songInfo(room.now) : undefined,
       play: room.play,
       round: room.round,
       phase: room.phase,
