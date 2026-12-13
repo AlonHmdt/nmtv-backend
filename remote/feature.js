@@ -3,7 +3,7 @@ function production(env) {
 }
 
 function remoteEnabled(env = process.env) {
-  return env.REMOTE_ENABLED ? env.REMOTE_ENABLED === 'true' : !production(env);
+  return env.REMOTE_ENABLED ? env.REMOTE_ENABLED === 'true' : (env.RENDER === 'true' || !!env.RENDER_SERVICE_ID || !production(env));
 }
 
 module.exports = { production, remoteEnabled };

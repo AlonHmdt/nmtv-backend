@@ -76,14 +76,14 @@ async function ended(client, reason) {
   assert.equal(await client.closed, 1000);
 }
 
-test('opt-in production and exact browser origins, no query secrets', async t => {
-  for (const env of [{ NODE_ENV: 'production' }, { RENDER: 'true' }, { REMOTE_ENABLED: 'false' }]) {
+test('Render default and exact browser origins, no query secrets', async t => {
+  for (const env of [{ NODE_ENV: 'production' }, { RENDER: 'true', REMOTE_ENABLED: 'false' }, { REMOTE_ENABLED: 'false' }]) {
     const server = createServer();
     assert.equal(attachRemote(server, env), undefined);
     assert.equal(server.listenerCount('upgrade'), 0);
   }
   const { url, connect } = await fixture(t, {
-    NODE_ENV: 'production', REMOTE_ENABLED: 'true', REMOTE_ORIGINS: '*,https://test.example',
+    NODE_ENV: 'production', RENDER: 'true', REMOTE_ORIGINS: '*,https://test.example',
   });
   for (const from of [origin, undefined, 'null', 'https://other.vercel.app', 'https://nmtv.online.fake']) {
     await assert.rejects(once(new WebSocket(url, { origin: from }), 'open'), /403/);

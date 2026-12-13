@@ -53,7 +53,7 @@ For a phone on the same trusted Wi-Fi, build the Party frontend, then substitute
 REMOTE_ORIGINS=http://192.168.1.10:4210 npm run party:local
 ```
 
-Use an exact origin including scheme and port. Separate multiple origins with commas. Development accepts localhost and 127.0.0.1 on ports 4200, 4201, 4210, 4246 and 61403. Production and Render default to disabled. `REMOTE_ENABLED=true` enables the endpoint and `REMOTE_ENABLED=false` disables it in any environment. In production, use WSS with a proxy that passes WebSocket upgrades. Only `https://nmtv.online`, `https://nmtv.vercel.app` and explicitly configured HTTPS origins are accepted there.
+Use an exact origin including scheme and port. Separate multiple origins with commas. Development accepts localhost and 127.0.0.1 on ports 4200, 4201, 4210, 4246 and 61403. Render enables the remote by default. Other production environments require opt-in. `REMOTE_ENABLED=true` enables the endpoint and `REMOTE_ENABLED=false` disables it in any environment. In production, use WSS with a proxy that passes WebSocket upgrades. Only `https://nmtv.online`, `https://nmtv.vercel.app` and explicitly configured HTTPS origins are accepted there.
 
 Run one backend instance. Restarting clears all invitations and sessions. Each QR is single-use and TV approval must complete within two minutes of issue. The TV can replace the current controller by approving a new phone. Disconnecting explicitly revokes both credentials. A lost TV connection has two minutes to return, and a paired TV in standby expires after ten minutes.
 
