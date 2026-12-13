@@ -43,6 +43,20 @@ npm start
 
 The server will start on `http://localhost:3001`
 
+## Phone remote
+
+The regular backend and the [local Party preview](party/README.md) accept WebSocket upgrades on `/ws/remote` on their existing HTTP port. Run `npm run remote:test` to exercise pairing and reconnects on loopback without the catalogue or database.
+
+For a phone on the same trusted Wi-Fi, build the Party frontend, then substitute the computer's LAN address in this command and open that same address on the TV.
+
+```bash
+REMOTE_ORIGINS=http://192.168.1.10:4210 npm run party:local
+```
+
+Use an exact origin including scheme and port. Separate multiple origins with commas. Development accepts localhost and 127.0.0.1 on ports 4200, 4201, 4210, 4246 and 61403. Production and Render default to disabled. `REMOTE_ENABLED=true` enables the endpoint and `REMOTE_ENABLED=false` disables it in any environment. In production, use WSS with a proxy that passes WebSocket upgrades. Only `https://nmtv.online`, `https://nmtv.vercel.app` and explicitly configured HTTPS origins are accepted there.
+
+Run one backend instance. Restarting clears all invitations and sessions. Each QR is single-use and TV approval must complete within two minutes of issue. The TV can replace the current controller by approving a new phone. Disconnecting explicitly revokes both credentials. A lost TV connection has two minutes to return, and a paired TV in standby expires after ten minutes.
+
 ## API Endpoints
 
 ### Get Channel Videos

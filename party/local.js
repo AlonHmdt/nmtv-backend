@@ -36,7 +36,8 @@ function sampleBlock(channel, excludeIds = []) {
   return {playlistId:'sample-'+channel,playlistLabel:'Local preview',items:filtered.some(v=>!v.isBumper)?filtered:source};
 }
 app.disable('x-powered-by');
-app.use('/api/party', createPartyRouter(createCatalog(loadBlock)));
+const clips = new Map(Object.values(sample).flat().map(clip => [clip.id, clip]));
+app.use('/api/party', createPartyRouter(createCatalog(loadBlock), {findClip: id => clips.get(id)}));
 // Keep regular TV navigation working in this preview, exposing only the reader endpoints.
 app.use('/api', express.json(), async (req, res) => {
   const reads = /^\/(ready|special-event|channel\/[\w-]+|video\/year|validate-playlist\/[\w-]+)$/;
@@ -70,6 +71,8 @@ const index = readFileSync(path.join(publicDir, 'index.html'), 'utf8').replace(
 app.get(['/', '/index.html'], (req, res) => res.type('html').send(index));
 app.use(express.static(publicDir, { index: false }));
 app.get(/.*/, (req, res) => res.type('html').send(index));
-app.listen(Number(process.env.PARTY_PORT || 4210), process.env.PARTY_HOST || '0.0.0.0', () =>
+const server = app.listen(Number(process.env.PARTY_PORT || 4210), process.env.PARTY_HOST || '0.0.0.0', () =>
   console.log('Local Party Mode ready'),
 );
+
+require('../remote/server').attachRemote(server);

@@ -40,9 +40,20 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   const host = created.token,
     code = created.state.code;
   const alias = created.voterToken;
+  assert.equal(created.state.participants, 0);
+  const phoneState = (token, online) => fetch(url + code + '/state', {
+    headers: {Authorization: 'Bearer ' + token, 'X-Party-Remote': online ? '1' : '0'},
+  }).then(r => r.json());
+  assert.equal((await phoneState(host, true)).participants, 1);
+  assert.equal((await phoneState(host, true)).participants, 1);
+  assert.equal((await phoneState(host, false)).participants, 0);
   assert.equal((await call(code + '/state', 'GET', undefined, alias)).data.members, 1);
   assert.equal((await call(code, 'DELETE', undefined, alias)).status, 403);
   const guest = (await call(code + '/join', 'POST', {})).data.token;
+  assert.equal((await phoneState(guest, true)).participants, 1);
+  assert.equal((await phoneState(host, true)).participants, 2);
+  assert.equal((await phoneState(guest, false)).participants, 2);
+  assert.equal((await phoneState(host, false)).participants, 1);
   const view = (id, method='GET', suffix='state', visibility='visible') => fetch(url+code+'/'+suffix, {
     method,
     headers: {Authorization:'Bearer '+guest, 'X-Party-View':id, 'X-Party-Visibility':visibility},
@@ -92,6 +103,18 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   assert.equal((await call(code + '/state', 'GET', undefined, guest)).data.canVote, true);
   for (const credential of [host, alias])
     assert.equal((await vote(0, state.round, 0, credential)).status, 403);
+  const hostVote = (choice, previous, token = host) =>
+    call(code + '/host-vote', 'PUT', {choice, previous, round: state.round}, token);
+  for (const token of [guest, alias]) assert.equal((await hostVote(0, 0, token)).status, 403);
+  const cast = (await hostVote(0, 0)).data;
+  assert.equal(cast.vote, 0);
+  assert.equal(cast.guests, 1);
+  assert.equal(cast.members, state.members);
+  assert.equal((await hostVote(1, 0)).status, 409);
+  await new Promise(resolve => setTimeout(resolve, 110));
+  assert.equal((await hostVote(1, 1)).data.vote, 1);
+  await new Promise(resolve => setTimeout(resolve, 110));
+  assert.equal((await hostVote(null, 2)).data.vote, null);
   const oldPair = state.options,
     oldRound = state.round,
     first = state.now.id;
@@ -148,4 +171,18 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   assert.equal((await call(code, 'DELETE', undefined, guest)).status, 403);
   await call(code, 'DELETE', undefined, host);
   assert.equal((await call(code + '/state', 'GET', undefined, guest)).status, 410);
+});
+
+test('handset lyrics only resolve catalogue IDs and exclude credits', async t => {
+  const app = express();
+  const findClip = id => id === 'IqYgNiZdfh4' ? {id, title:'The Drums - Money'} : null;
+  app.use('/party', createPartyRouter(null, {findClip}));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => server.close());
+  const url = 'http://127.0.0.1:' + server.address().port + '/party/lyrics/';
+  assert.equal((await fetch(url+'bad')).status, 400);
+  assert.deepEqual(await (await fetch(url+'abcdefghijk')).json(), {genius:null});
+  assert.deepEqual(await (await fetch(url+'IqYgNiZdfh4')).json(),
+    {genius:{id:367547,url:'https://genius.com/The-drums-money-lyrics'}});
 });

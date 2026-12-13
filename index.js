@@ -161,7 +161,8 @@ if (partyBetaEnabled) {
   const {createPartyRouter} = require('./party/rooms');
   const {createCatalog} = require('./party/mix');
   app.use('/api/party', createPartyRouter(createCatalog(channel => getChannelBlockWithFallback(channel)),
-    {publicOrigin:'https://nmtv.online',songInfo:require('./party/song-info').createSongInfo(process.env.DATABASE_URL ? dbService.getPool() : null)}));
+    {publicOrigin:'https://nmtv.online',findClip: id => process.env.DATABASE_URL ? dbService.getVideoByYoutubeId(id) : null,
+      songInfo:require('./party/song-info').createSongInfo(process.env.DATABASE_URL ? dbService.getPool() : null)}));
 }
 app.use('/api', apiLimiter);
 
@@ -2319,7 +2320,7 @@ app.delete('/api/admin/special-events/:eventId', adminAuthMiddleware, async (req
 });
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, async () => {
+const server = app.listen(PORT, async () => {
   console.log('NMTV backend running on port ' + PORT);
   console.log(`Mode: ${USE_DATABASE ? 'DATABASE' : 'YOUTUBE_API'}`);
 
@@ -2349,3 +2350,5 @@ app.listen(PORT, async () => {
     }
   }
 });
+
+require('./remote/server').attachRemote(server);

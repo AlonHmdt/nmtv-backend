@@ -86,17 +86,21 @@ function createSongInfo(pool) {
     } catch { entry.failed=true; entry.until=Date.now()+60000; }
     finally { entry.pending=false; }
   }
-  return clip => {
+  function cached(provider,clip,lookup) {
+    const key=provider+':'+clip.id;
+    let entry=cache.get(key);
+    if (!entry || (!entry.pending && entry.until<=Date.now())) {
+      if (cache.size>=2000) cache.delete(cache.keys().next().value);
+      entry={value:null,pending:true}; cache.set(key,entry);
+      entry.ready=resolve(provider,clip,entry,lookup);
+    }
+    return entry;
+  }
+  function infoFor(clip) {
     const info = {};
     for (const [provider,lookup] of [['genius',lookupGenius],['credits',lookupCredits]]) {
       if (provider==='genius' && !process.env.GENIUS_ACCESS_TOKEN && clip.id!=='IqYgNiZdfh4') continue;
-      const key=provider+':'+clip.id;
-      let entry=cache.get(key);
-      if (!entry || (!entry.pending && entry.until<=Date.now())) {
-        if (cache.size>=2000) cache.delete(cache.keys().next().value);
-        entry={value:null,pending:true}; cache.set(key,entry);
-        void resolve(provider,clip,entry,lookup);
-      }
+      const entry=cached(provider,clip,lookup);
       if (entry.value) info[provider]=entry.value;
       // Previously verified pilot credits keep this clip useful during provider outages.
       else if (clip.id==='IqYgNiZdfh4' && provider==='credits' && (entry.pending || entry.failed)) {
@@ -105,6 +109,14 @@ function createSongInfo(pool) {
       }
     }
     return info;
+  }
+  // Handsets request lyrics on expansion only, without a MusicBrainz lookup.
+  infoFor.genius = async clip => {
+    if (!process.env.GENIUS_ACCESS_TOKEN && clip.id!=='IqYgNiZdfh4') return null;
+    const entry=cached('genius',clip,lookupGenius);
+    await entry.ready;
+    return entry.value;
   };
+  return infoFor;
 }
 module.exports={createSongInfo};

@@ -9,6 +9,7 @@
   },
   "scripts": {
     "party:local": "node party/local.js",
+    "remote:test": "node --test remote/*.test.js",
     "start": "node index.js",
     "dev": "nodemon index.js"
   },
@@ -21,7 +22,8 @@
     "express-rate-limit": "^8.2.1",
     "helmet": "^8.1.0",
     "pg": "^8.16.3",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "nodemon": "^3.1.0"

@@ -1,3 +1,4 @@
+const { remoteEnabled } = require('../remote/feature');
 const express = require('express');
 const { randomBytes, randomInt } = require('node:crypto');
 const rateLimit = require('express-rate-limit');
@@ -14,7 +15,8 @@ const capability = () => randomBytes(24).toString('hex');
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeCode = () => Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
 
-function createPartyRouter(catalog, {publicOrigin, songInfo = require("./song-info").createSongInfo()} = {}) {
+function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require("./song-info").createSongInfo()} = {}) {
+  const allowRemote = remoteEnabled();
   const totals = Object.create(null);
   function count(event) { totals[event] = (totals[event] || 0) + 1; }
   // Fixed event names only. No room codes, songs, addresses or member identifiers.
@@ -54,12 +56,28 @@ function createPartyRouter(catalog, {publicOrigin, songInfo = require("./song-in
     next();
   });
 
+  if (allowRemote && findClip) {
+    router.get('/lyrics/:id', rateLimit({windowMs:60000,max:30}), async (req,res) => {
+      const {id}=req.params;
+      if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return res.sendStatus(400);
+      try {
+        // Only use catalogue metadata, never client-supplied titles for the shared cache.
+        const clip=await findClip(id);
+        const genius=clip && !clip.isBumper ? await songInfo.genius({...clip,id}) : null;
+        res.json({genius});
+      } catch {
+        res.status(503).json({genius:null});
+      }
+    });
+  }
+
   function snapshot(room, token) {
     if (room.phase === 'open' && room.deadline && Date.now() >= room.deadline) {
       decide(room);
       room.version++;
     }
     const now = Date.now();
+    const guests = [...room.guestSeen.values()].filter(views => [...views.values()].some(expiresAt => now < expiresAt)).length;
     return {
       code: room.code,
       version: room.version,
@@ -71,12 +89,14 @@ function createPartyRouter(catalog, {publicOrigin, songInfo = require("./song-in
       options: ['open', 'paused'].includes(room.phase) ? room.queue.slice(0, 2).map((v) => v.title) : [],
       canVote: token !== room.host && token !== room.hostViewer,
       vote: room.votes.get(token) ?? null,
-      voteVersion: room.members.get(token) ?? 0,
+      voteVersion: token === room.host ? room.hostVoteVersion : room.members.get(token) ?? 0,
+      ...(allowRemote && token === room.host ? {hostVoting: true} : {}),
       deadline: room.phase === 'open' ? room.deadline : null,
       result: room.result,
       shaken: room.shaken,
       members: room.members.size,
-      guests: [...room.guestSeen.values()].filter(views => [...views.values()].some(expiresAt => now < expiresAt)).length,
+      guests,
+      participants: guests + Number(now < room.hostRemoteUntil),
     };
   }
   router.post('/rooms', entryLimit, async (req, res) => {
@@ -97,6 +117,7 @@ function createPartyRouter(catalog, {publicOrigin, songInfo = require("./song-in
         catalog: source,
         created: Date.now(),
         hostSeen: Date.now(),
+        hostRemoteUntil: allowRemote && req.body?.hostRemote === true ? Date.now() + GUEST_GRACE : 0,
         queue,
         now,
         play: 1,
@@ -117,6 +138,7 @@ function createPartyRouter(catalog, {publicOrigin, songInfo = require("./song-in
         failures: 0,
         members: new Map([[hostViewer, 0]]),
         guestSeen: new Map(),
+        hostVoteVersion: 0,
         votes: new Map(),
         lastVote:new Map(),
       };
@@ -155,13 +177,28 @@ function createPartyRouter(catalog, {publicOrigin, songInfo = require("./song-in
     if(room.guestSeen.get(token)?.delete(viewId(req))) room.version++;
     res.json({left:true});
   });
-  router.get('/:code/state', (req, res) => res.json(snapshot(res.locals.room, res.locals.token)));
-  router.put('/:code/vote', (req, res) => {
+  router.get('/:code/state', (req, res) => {
+    const {room, token} = res.locals;
+    // Only the authenticated display can report a paired phone. Refresh one seat
+    // on existing polls, even after reconnects or controller replacement.
+    if (allowRemote && token === room.host) {
+      const connected = req.get('X-Party-Remote') === '1';
+      const now = Date.now();
+      if (connected !== (now < room.hostRemoteUntil)) room.version++;
+      room.hostRemoteUntil = connected ? now + GUEST_GRACE : 0;
+    }
+    res.json(snapshot(room, token));
+  });
+  router.put('/:code/vote', (req, res) => castVote(req, res, false));
+  if (allowRemote) router.put('/:code/host-vote', (req, res) => castVote(req, res, true));
+
+  function castVote(req, res, hostVote) {
     const { room, token } = res.locals;
-    if (token === room.host || token === room.hostViewer)
-      return res.status(403).json({error: 'Only guests can vote.'});
-    const { round, choice, previous } = req.body;
-    if (room.phase !== 'open' || round !== room.round || previous !== room.members.get(token))
+    if (token === room.hostViewer || hostVote !== (token === room.host))
+      return res.status(403).json({error: 'This voter is not authorized.'});
+    const { round, choice, previous } = req.body ?? {};
+    const version = hostVote ? room.hostVoteVersion : room.members.get(token);
+    if (room.phase !== 'open' || round !== room.round || previous !== version)
       return res.status(409).json({ error: 'The ballot changed. Check your current choice.' });
     if (choice !== null && choice !== 0 && choice !== 1) return res.sendStatus(400);
     if(Date.now()-(room.lastVote.get(token)||0)<100) return res.status(429).json({error:'Please wait a moment before changing your vote.'});
@@ -170,10 +207,11 @@ function createPartyRouter(catalog, {publicOrigin, songInfo = require("./song-in
     if (choice === null) room.votes.delete(token);
     else room.votes.set(token, choice);
     count(choice === null ? 'vote_removed' : previousChoice ? 'vote_changed' : 'vote_cast');
-    room.members.set(token, previous + 1);
+    if (hostVote) room.hostVoteVersion++;
+    else room.members.set(token, previous + 1);
     room.version++;
     res.json(snapshot(room, token));
-  });
+  }
   router.post('/:code/invite', async (req, res) => {
     try {
       const origin = new URL(publicOrigin || req.body.origin);
