@@ -272,3 +272,12 @@ test('bounded state and action allowlists', () => {
   }
   assert.ok(validCommand({ action: 'mixSave', value: '{"channel":"rock","playlists":["PL123"]}' }));
 });
+
+test('party selection accepts only music sources and a non-empty distinct state', () => {
+  assert.ok(validCommand({action:'partyToggle', value:'hiphop'}));
+  assert.ok(!validCommand({action:'partyToggle', value:'live'}));
+  assert.ok(validPatch({mode:'intro', partyChannels:['rock','1990s']}));
+  for (const partyChannels of [[], ['rock','rock'], ['random'], 'rock']) {
+    assert.ok(!validPatch({partyChannels}));
+  }
+});

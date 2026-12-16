@@ -1,6 +1,6 @@
 const { randomInt } = require('node:crypto');
 
-const SOURCE_CHANNELS = ['rock', 'hiphop', '1980s', '1990s', '2000s'];
+const { SOURCE_CHANNELS } = require('./channels');
 
 function shuffled(items) {
   const copy = [...items];
@@ -42,7 +42,7 @@ function createCatalog(loadBlock) {
       for (const item of block.items) {
         if (!item || !/^[\w-]{11}$/.test(item.id)) continue;
         const title = item.artist && item.song ? item.artist + ' — ' + item.song : item.title || item.song;
-        if (item.isBumper) bumpers.push({ id: item.id, title: 'Station break', bumper: true });
+        if (item.isBumper) bumpers.push({ id: item.id, title: 'Station break', bumper: true, source: SOURCE_CHANNELS[index] });
         else if (title) songs.push({ id: item.id, title, artist:item.artist, song:item.song, year:item.year, source: SOURCE_CHANNELS[index] });
       }
     }

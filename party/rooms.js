@@ -1,3 +1,4 @@
+const { SOURCE_CHANNELS, validChannels, forChannels } = require('./channels');
 const { remoteEnabled } = require('../remote/feature');
 const express = require('express');
 const { randomBytes, randomInt } = require('node:crypto');
@@ -101,7 +102,9 @@ function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require(
   }
   router.post('/rooms', entryLimit, async (req, res) => {
     try {
-      const source = await catalog();
+      const { channels = SOURCE_CHANNELS } = req.body || {};
+      if (!validChannels(channels)) return res.status(400).json({ error: 'Invalid party channels' });
+      const source = forChannels(await catalog(), channels);
       sweep();
       if (rooms.size >= 30) return res.status(429).json({ error: 'All rooms are in use' });
       let code = makeCode();
@@ -109,11 +112,13 @@ function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require(
       const host = capability(),
         hostViewer = capability(),
         queue = mixSongs(source.songs, []);
+      if (queue.length < 3) return res.status(503).json({ error: 'Too few songs in selected channels' });
       const now = queue.shift();
       const room = {
         code,
         host,
         hostViewer,
+        channels,
         catalog: source,
         created: Date.now(),
         hostSeen: Date.now(),
@@ -245,7 +250,7 @@ function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require(
         return res.status(409).json({ error: 'This pair can no longer be changed' });
       let source;
       try {
-        source = await catalog();
+        source = forChannels(await catalog(), room.channels);
       } catch {
         source = room.catalog;
       }

@@ -1,3 +1,4 @@
+const { SOURCE_CHANNELS, validChannels } = require('../party/channels');
 // Keep this allowlist in sync with nmtv-frontend/src/app/remote/protocol.ts.
 // A peer cannot relay arbitrary objects or choose a destination.
 const actions = new Set([
@@ -13,6 +14,7 @@ const url = value => text(2048)(value) && (
 );
 
 function validCommand({ action, value }) {
+  if (action === 'partyToggle') return SOURCE_CHANNELS.includes(value);
   if (action === 'partyVote') return typeof value === 'string' && /^[A-Z2-9]{6}:\d{1,10}:\d{1,10}:[01x]$/.test(value);
   if (action === 'tune' || action === 'mixRead') return channels.has(value);
   if (action !== 'mixSave') return actions.has(action) && value === undefined;
@@ -36,6 +38,7 @@ const fields = {
   special: text(256),
   specialIcon: text(128),
   partyEnabled: bool,
+  partyChannels: validChannels,
   setupAvailable: bool,
   title: text(1024),
   videoId: text(64),

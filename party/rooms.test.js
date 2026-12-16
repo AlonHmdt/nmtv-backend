@@ -186,3 +186,34 @@ test('handset lyrics only resolve catalogue IDs and exclude credits', async t =>
   assert.deepEqual(await (await fetch(url+'IqYgNiZdfh4')).json(),
     {genius:{id:367547,url:'https://genius.com/The-drums-money-lyrics'}});
 });
+
+test('channel selection isolates rooms and survives a fresh shuffle', async t => {
+  const songs = ['rock', 'hiphop', '1980s'].flatMap(source =>
+    Array.from({length:12}, (_, i) => ({source, title:source + i, id:source + i})));
+  const app = express();
+  app.use(createPartyRouter(async () => ({songs, bumpers:[]})));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => server.close());
+  const post = (path, body, token = '') => fetch('http://127.0.0.1:' + server.address().port + '/' + path, {
+    method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer ' + token},
+    body:JSON.stringify(body)
+  });
+  for (const channels of [[], ['live'], ['rock','rock'], null, 'rock']) {
+    assert.equal((await post('rooms', {channels})).status, 400);
+  }
+  for (const channels of [['hiphop'], ['rock','1980s']]) {
+    const room = await (await post('rooms', {channels})).json();
+    let state = room.state;
+    for (const action of ['begin','playing','shake']) {
+      const res = await post(state.code + '/event', {action, play:state.play, round:state.round, remaining:120}, room.token);
+      assert.equal(res.status, 200);
+      state = await res.json();
+      assert.ok(channels.includes(state.now.source));
+      if (action !== 'begin') {
+        assert.equal(state.options.length, 2);
+        assert.ok(state.options.every(title => channels.some(id => title.startsWith(id))));
+      }
+    }
+  }
+});
