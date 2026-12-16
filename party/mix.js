@@ -61,7 +61,7 @@ function createCatalog(loadBlock) {
 }
 
 function unavailableForBallot(room) {
-  return [...room.restsUntil.keys(), ...room.blocked];
+  return [...room.played, ...room.restsUntil.keys(), ...room.blocked];
 }
 
 function completeRound(room) {
@@ -71,20 +71,22 @@ function completeRound(room) {
   }
 }
 
+function unplayedInCycle(room, id) {
+  // A temporary voting cooldown is not a reason to recycle previous winners.
+  return !room.played.has(id) && !room.blocked.has(id) && room.restsUntil.get(id) !== Infinity;
+}
+
 function refill(room) {
-  const excluded = [room.now?.id, room.reserve?.id, ...room.queue.map((v) => v.id), ...unavailableForBallot(room)];
-  // Exhaust the oldest history first when the local catalogue is small.
-  for (const recent of [room.history.slice(-20), room.history.slice(-4), []]) {
-    const extra = mixSongs(room.catalog.songs, [...excluded, ...recent]);
-    if (extra.length) {
-      room.queue.push(...extra);
-      return;
-    }
+  if (!room.queue.length && !room.catalog.songs.some(song => unplayedInCycle(room, song.id))) {
+    room.played.clear();
+    if (!room.now.bumper) room.played.add(room.now.id);
   }
+  const excluded = [room.now.id, room.loserId, ...room.queue.map(song => song.id), ...unavailableForBallot(room)];
+  room.queue = room.queue.concat(mixSongs(room.catalog.songs, excluded));
 }
 
 function openRound(room) {
-  if (room.queue.length < 6) refill(room);
+  if (room.queue.length < 2) refill(room);
   room.votes.clear();
   room.round++;
   room.phase = room.queue.length >= 2 ? 'open' : 'linear';
@@ -95,7 +97,6 @@ function reshuffle(room) {
     room.now.id,
     ...room.queue.slice(0, 2).map((v) => v.id),
     ...unavailableForBallot(room),
-    ...room.history.slice(-4),
   ];
   const fresh = mixSongs(room.catalog.songs, excluded);
   if (fresh.length < 2) return false;
@@ -126,7 +127,7 @@ function decide(room, draw = randomInt) {
   }
   room.restsUntil.set(loser.id, room.completedRounds + rest);
   room.queue.unshift(winner);
-  room.reserve = loser;
+  room.loserId = loser.id;
   room.result = { clip:winner, title: winner.title, titles: [a.title, b.title], winner: index, counts, tied };
   room.phase = 'locked';
 }
@@ -140,6 +141,7 @@ function loadNext(room, reason) {
   if (reason === 'error') {
     room.blocked.add(room.now.id);
     room.failures++;
+    if (!room.started && !room.now.bumper) room.result = null;
   }
   // When a small catalogue cannot offer two choices, one linear song counts as a rest.
   if (room.phase === 'linear' && reason === 'ended') completeRound(room);
@@ -148,20 +150,15 @@ function loadNext(room, reason) {
     room.phase = 'stalled';
     return;
   }
-  if (room.queue.length < 5) refill(room);
-  // If the chosen song never started, promote its alternative once.
-  if (reason === 'error' && !room.started && !room.now.bumper && room.reserve) {
-    if (!room.blocked.has(room.reserve.id)) room.queue.unshift(room.reserve);
-    room.reserve = null;
-    room.result = null;
-  }
+  if (!room.queue.length) refill(room);
   const breakDue = !room.now.bumper && [2, 6, 10, 12].includes(room.position) && reason !== 'error';
   const bumper = breakDue && shuffled(room.catalog.bumpers).find((v) => !room.blocked.has(v.id));
   let next = bumper || room.queue.shift();
   if (!next) {
     // Keep playback moving without putting a resting song on the ballot.
-    const playable = mixSongs(room.catalog.songs, [...room.blocked, room.now.id]);
-    next = playable.find(song => room.restsUntil.get(song.id) !== Infinity);
+    const playable = mixSongs(room.catalog.songs, [...room.blocked, room.now.id, room.loserId]);
+    next = playable.find(song => unplayedInCycle(room, song.id))
+      ?? playable.find(song => room.restsUntil.get(song.id) !== Infinity);
   }
   if (!next) {
     room.phase = 'stalled';
@@ -169,8 +166,7 @@ function loadNext(room, reason) {
   }
   if (!bumper) {
     room.position = (room.position % 12) + 1;
-    room.history.push(next.id);
-    room.history = room.history.slice(-30);
+    room.played.add(next.id);
   }
   room.now = next;
   room.play++;

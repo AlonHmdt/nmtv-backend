@@ -160,7 +160,7 @@ const partyBetaEnabled = process.env.PARTY_BETA === undefined
 if (partyBetaEnabled) {
   const {createPartyRouter} = require('./party/rooms');
   const {createCatalog} = require('./party/mix');
-  app.use('/api/party', createPartyRouter(createCatalog(channel => getChannelBlockWithFallback(channel)),
+  app.use('/api/party', createPartyRouter(createCatalog(getPartyChannel),
     {publicOrigin:'https://nmtv.online',findClip: id => process.env.DATABASE_URL ? dbService.getVideoByYoutubeId(id) : null,
       songInfo:require('./party/song-info').createSongInfo(process.env.DATABASE_URL ? dbService.getPool() : null)}));
 }
@@ -484,6 +484,20 @@ async function getPlaylistVideos(playlistId, maxVideos = null, timeout = null, c
   }
 }
 
+async function getPartyChannel(channel) {
+  if (USE_DATABASE) {
+    try {
+      const songs = await dbService.getPartySongs(channel);
+      const bumpers = await dbService.getRandomBumpers(4);
+      return {items: songs.concat(bumpers)};
+    } catch (error) {
+      console.error('[Party] Falling back to YouTube playlists:', error.message);
+    }
+  }
+  const songs = await getAllChannelVideos(channel, [], true, false);
+  return {items: insertBumpersIntoBlock(songs, 4)};
+}
+
 async function getAllChannelVideos(channel, customPlaylistIds = [], skipCustom = false, includeBumpers = true) {
   const officialPlaylists = CHANNELS[channel];
   if (!officialPlaylists) {
@@ -491,7 +505,7 @@ async function getAllChannelVideos(channel, customPlaylistIds = [], skipCustom =
   }
 
   // Fetch official playlists in parallel (always from cache, instant)
-  const officialPromises = officialPlaylists.map(pid => getPlaylistVideos(pid, null, null, channel));
+  const officialPromises = officialPlaylists.map(({id}) => getPlaylistVideos(id, null, null, channel));
   const officialResults = await Promise.all(officialPromises);
   let officialVideos = dedupe(officialResults.flat());
   shuffle(officialVideos);

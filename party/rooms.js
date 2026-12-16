@@ -88,6 +88,10 @@ function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require(
       phase: room.phase,
       now: room.phase === 'lobby' ? { title: '' } : room.now,
       options: ['open', 'paused'].includes(room.phase) ? room.queue.slice(0, 2).map((v) => v.title) : [],
+      // Only the host needs the next IDs while a song starts. Keep the three-failure limit.
+      ...(token === room.host && room.phase === 'loading'
+        ? { backupIds: room.queue.slice(0, Math.max(0, 2 - room.failures)).map(clip => clip.id) }
+        : {}),
       canVote: token !== room.host && token !== room.hostViewer,
       vote: room.votes.get(token) ?? null,
       voteVersion: token === room.host ? room.hostVoteVersion : room.members.get(token) ?? 0,
@@ -137,8 +141,8 @@ function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require(
         completedRounds: 0,
         restsUntil: new Map(),
         shutouts: new Map(),
-        reserve: null,
-        history: [now.id],
+        loserId: null,
+        played: new Set([now.id]),
         blocked: new Set(),
         failures: 0,
         members: new Map([[hostViewer, 0]]),
@@ -269,7 +273,7 @@ function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require(
         room.revealBeforeEnd = remaining > 60 ? 24.5 : 5;
         room.failures = 0;
         if (!room.now.bumper) {
-          room.reserve = null;
+          room.loserId = null;
           room.result = null;
           openRound(room);
         }

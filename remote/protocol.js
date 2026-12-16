@@ -4,7 +4,7 @@ const { SOURCE_CHANNELS, validChannels } = require('../party/channels');
 const actions = new Set([
   'powerOn', 'powerOff', 'watch', 'volumeUp', 'volumeDown', 'mute', 'channelUp',
   'channelDown', 'fullscreen', 'vcr', 'partyIntro', 'partyCancel', 'partyEnter',
-  'partyStart', 'partyShuffle', 'partyEnd', 'lyrics', 'setup',
+  'partyStart', 'partyCaptions', 'partyShuffle', 'partyEnd', 'lyrics', 'setup',
 ]);
 const channels = new Set(['rock', 'hiphop', '2000s', '1990s', '1980s', 'live', 'shows', 'random', 'noa', 'special']);
 const text = limit => value => typeof value === 'string' && Buffer.byteLength(value) <= limit;
@@ -46,6 +46,7 @@ const fields = {
   volume: value => Number.isFinite(value) && value >= 0 && value <= 100,
   fullscreen: bool,
   vcr: bool,
+  partyCaptions: bool,
   notice: value => ['fullscreen', 'sound', 'play', 'setup', ''].includes(value),
   participants: value => Number.isSafeInteger(value) && value >= 0,
   roomCode: text(64),

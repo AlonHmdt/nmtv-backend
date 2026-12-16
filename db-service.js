@@ -299,6 +299,18 @@ async function getVideosByPlaylistId(playlistId, limit = null, excludeVideoIds =
   };
 }
 
+// A party draws across the whole channel, including videos in multiple playlists only once.
+async function getPartySongs(channelId) {
+  const result = await getPool().query(`
+    SELECT DISTINCT v.youtube_video_id AS id, v.title, v.artist, v.song, v.year
+    FROM channel_playlists cp
+    JOIN playlist_videos pv ON pv.playlist_id = cp.playlist_id
+    JOIN videos v ON v.id = pv.video_id
+    WHERE cp.channel_id = $1 AND v.is_flagged = false
+  `, [channelId]);
+  return result.rows;
+}
+
 async function getVideosForChannelBlock(channelId, excludeVideoIds = [], excludePlaylistIds = []) {
   // Get random playlist for this channel
   const playlist = await getRandomPlaylistForChannel(channelId, excludePlaylistIds);
@@ -998,6 +1010,7 @@ module.exports = {
 
   // Videos
   getVideosByPlaylistId,
+  getPartySongs,
   getVideosForChannelBlock,
   getVideoByYoutubeId,
   markVideoUnavailable,

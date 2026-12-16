@@ -8,6 +8,14 @@ const { validCommand, validPatch } = require('./protocol');
 
 const origin = 'http://localhost:4210';
 
+test('party captions use a toggle command and boolean state', () => {
+  assert.ok(validCommand({action: 'partyCaptions'}));
+  assert.ok(!validCommand({action: 'partyCaptions', value: 'true'}));
+  assert.ok(validPatch({partyCaptions: true}));
+  assert.ok(validPatch({partyCaptions: false}));
+  assert.ok(!validPatch({partyCaptions: 'off'}));
+});
+
 async function fixture(t, env = {}) {
   let time = 0;
   const server = createServer();
