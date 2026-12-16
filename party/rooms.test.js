@@ -197,6 +197,47 @@ test('handset lyrics only resolve catalogue IDs and exclude credits', async t =>
     {genius:{id:367547,url:'https://genius.com/The-drums-money-lyrics'}});
 });
 
+test('summarizes unique guests and peak presence once when a room closes or expires', async t => {
+  const songs = Array.from({length: 8}, (_, i) => ({id: 'song' + i, title: 'Song ' + i, source: 'rock'}));
+  const record = t.mock.fn();
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const app = express();
+  app.use(createPartyRouter(async () => ({songs, bumpers: []}), {summaryReporter: {record, flush() {}}}));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => server.close());
+  const base = 'http://127.0.0.1:' + server.address().port + '/';
+  const call = (path, method, token, view = 'test') => fetch(base + path, {
+    method, headers: {
+      'Content-Type': 'application/json', Authorization: 'Bearer ' + (token || ''),
+      'X-Party-View': view, 'X-Party-Remote': '1',
+    },
+  });
+  const {token: host, voterToken, state: {code}} = await (await call('rooms', 'POST')).json();
+  const {token: first} = await (await call(code + '/join', 'POST')).json();
+  const {token: second} = await (await call(code + '/join', 'POST')).json();
+  await call(code + '/state', 'GET', second, 'another-tab');
+  await call(code + '/state', 'GET', voterToken);
+  await call(code + '/leave', 'POST', first);
+  await call(code + '/join', 'POST');
+  assert.equal((await (await call(code + '/state', 'GET', host)).json()).participants, 3);
+  assert.equal((await call(code, 'DELETE', second)).status, 403);
+  const replies = await Promise.all([call(code, 'DELETE', host), call(code, 'DELETE', host)]);
+  assert.deepEqual(replies.map(reply => reply.status).sort(), [200, 410]);
+  assert.deepEqual(record.mock.calls.map(call => call.arguments), [
+    [{uniqueGuests: 3, peakGuests: 2, reason: 'closed'}, now],
+  ]);
+
+  await call('rooms', 'POST');
+  now += 121_000;
+  await call('rooms', 'POST');
+  assert.deepEqual(record.mock.calls[1].arguments, [
+    {uniqueGuests: 0, peakGuests: 0, reason: 'expired'}, now - 1_000,
+  ]);
+  assert.equal(record.mock.callCount(), 2);
+});
+
 test('channel selection isolates rooms and survives a fresh shuffle', async t => {
   const songs = ['rock', 'hiphop', '1980s'].flatMap(source =>
     Array.from({length:12}, (_, i) => ({source, title:source + i, id:source + i})));

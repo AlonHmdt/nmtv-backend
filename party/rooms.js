@@ -16,7 +16,7 @@ const capability = () => randomBytes(24).toString('hex');
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeCode = () => Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
 
-function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require("./song-info").createSongInfo()} = {}) {
+function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require("./song-info").createSongInfo(), summaryReporter} = {}) {
   const allowRemote = remoteEnabled();
   const totals = Object.create(null);
   function count(event) { totals[event] = (totals[event] || 0) + 1; }
@@ -38,12 +38,25 @@ function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require(
   }
   const router = express.Router();
   const rooms = new Map();
-  const expired = (room) =>
-    Date.now() - room.created >= ROOM_LIFE || Date.now() - room.hostSeen >= HOST_GRACE;
+  const expiresAt = room => Math.min(room.created + ROOM_LIFE, room.hostSeen + HOST_GRACE);
+  const expired = room => Date.now() >= expiresAt(room);
+  function closeRoom(room, endedAt, reason) {
+    if (!rooms.delete(room.code)) return;
+    summaryReporter?.record({
+      uniqueGuests: room.members.size - 1,
+      peakGuests: room.peakGuests,
+      reason,
+    }, endedAt);
+  }
   const sweep = () => {
-    for (const [code, room] of rooms) if (expired(room)) rooms.delete(code);
+    for (const room of rooms.values()) {
+      if (expired(room)) closeRoom(room, expiresAt(room), 'expired');
+    }
   };
-  const cleaner = setInterval(sweep, 60000);
+  const cleaner = setInterval(() => {
+    sweep();
+    void summaryReporter?.flush();
+  }, 60000);
   cleaner.unref();
   const entryLimit = rateLimit({
     windowMs: 60000,
@@ -79,6 +92,7 @@ function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require(
     }
     const now = Date.now();
     const guests = [...room.guestSeen.values()].filter(views => [...views.values()].some(expiresAt => now < expiresAt)).length;
+    room.peakGuests = Math.max(room.peakGuests, guests);
     return {
       code: room.code,
       version: room.version,
@@ -147,6 +161,7 @@ function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require(
         failures: 0,
         members: new Map([[hostViewer, 0]]),
         guestSeen: new Map(),
+        peakGuests: 0,
         hostVoteVersion: 0,
         votes: new Map(),
         lastVote:new Map(),
@@ -297,7 +312,8 @@ function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require(
     res.json(snapshot(room, token));
   });
   router.delete('/:code', (req, res) => {
-    count('room_closed'); rooms.delete(res.locals.room.code);
+    count('room_closed');
+    closeRoom(res.locals.room, Date.now(), 'closed');
     res.json({ closed: true });
   });
   return router;

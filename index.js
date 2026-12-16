@@ -160,8 +160,11 @@ const partyBetaEnabled = process.env.PARTY_BETA === undefined
 if (partyBetaEnabled) {
   const {createPartyRouter} = require('./party/rooms');
   const {createCatalog} = require('./party/mix');
+  const {createPartySummaryReporter} = require('./party/summary');
   app.use('/api/party', createPartyRouter(createCatalog(getPartyChannel),
     {publicOrigin:'https://nmtv.online',findClip: id => process.env.DATABASE_URL ? dbService.getVideoByYoutubeId(id) : null,
+      summaryReporter: process.env.RENDER === 'true' || process.env.RENDER_SERVICE_ID
+        ? createPartySummaryReporter() : undefined,
       songInfo:require('./party/song-info').createSongInfo(process.env.DATABASE_URL ? dbService.getPool() : null)}));
 }
 app.use('/api', apiLimiter);

@@ -17,6 +17,8 @@ Use one Render instance and the matching frontend and backend revisions. Product
 
 Once per active minute the backend logs a JSON record named `party_metrics`. Sum its counts for rooms created, guests joined, party starts, vote submissions/changes/removals, shuffles, songs started, playback errors and explicit closures. These are windowed counts, not unique people. They exclude room codes, clip titles and tokens. Rolling back the frontend entry prevents new discovery; disabling the backend flag and restarting ends active rooms. Confirm Render usage limits and log retention in the actual account.
 
+On Render, closed and expired rooms generate one `Party Room Summary` in Umami. `uniqueGuests` counts distinct guest memberships over the room's lifetime and `peakGuests` counts the most simultaneously connected guest memberships. Both exclude the host and the paired main remote. The existing sweep sends queued summaries once their closing timestamps are outside Umami's active-visitor window. Pending summaries are held in memory with the room process.
+
 ### Guest lyrics and credits
 
 Set `GENIUS_ACCESS_TOKEN` on the backend to enable catalog-wide song search.
