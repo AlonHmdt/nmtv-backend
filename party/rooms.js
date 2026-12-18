@@ -107,6 +107,9 @@ function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require(
         ? { backupIds: room.queue.slice(0, Math.max(0, 2 - room.failures)).map(clip => clip.id) }
         : {}),
       canVote: token !== room.host && token !== room.hostViewer,
+      ...(token === room.host && ['open', 'paused'].includes(room.phase)
+        ? { voteCount: room.votes.size }
+        : {}),
       vote: room.votes.get(token) ?? null,
       voteVersion: token === room.host ? room.hostVoteVersion : room.members.get(token) ?? 0,
       ...(allowRemote && token === room.host ? {hostVoting: true} : {}),

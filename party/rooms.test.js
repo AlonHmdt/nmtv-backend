@@ -108,13 +108,19 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   for (const token of [guest, alias]) assert.equal((await hostVote(0, 0, token)).status, 403);
   const cast = (await hostVote(0, 0)).data;
   assert.equal(cast.vote, 0);
+  assert.equal(cast.voteCount, 1);
+  assert.equal((await call(code + '/state', 'GET', undefined, guest)).data.voteCount, undefined);
   assert.equal(cast.guests, 1);
   assert.equal(cast.members, state.members);
   assert.equal((await hostVote(1, 0)).status, 409);
   await new Promise(resolve => setTimeout(resolve, 110));
-  assert.equal((await hostVote(1, 1)).data.vote, 1);
+  const changed = (await hostVote(1, 1)).data;
+  assert.equal(changed.vote, 1);
+  assert.equal(changed.voteCount, 1);
   await new Promise(resolve => setTimeout(resolve, 110));
-  assert.equal((await hostVote(null, 2)).data.vote, null);
+  const undone = (await hostVote(null, 2)).data;
+  assert.equal(undone.vote, null);
+  assert.equal(undone.voteCount, 0);
   const oldPair = state.options,
     oldRound = state.round,
     first = state.now.id;
@@ -125,6 +131,7 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
     403,
   );
   await event('shake');
+  assert.equal(state.voteCount, 0);
   assert.equal(state.now.id, first);
   assert.ok(state.options.every((title) => !oldPair.includes(title)));
   assert.equal((await event('shake')).status, 409);
