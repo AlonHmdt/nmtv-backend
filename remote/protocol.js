@@ -48,6 +48,8 @@ const fields = {
   vcr: bool,
   partyCaptions: bool,
   notice: value => ['fullscreen', 'sound', 'play', 'setup', ''].includes(value),
+  voteCount: value => Number.isSafeInteger(value) && value >= 0,
+  tuning: bool,
   participants: value => Number.isSafeInteger(value) && value >= 0,
   roomCode: text(64),
   invite: url,

@@ -109,7 +109,7 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   const cast = (await hostVote(0, 0)).data;
   assert.equal(cast.vote, 0);
   assert.equal(cast.voteCount, 1);
-  assert.equal((await call(code + '/state', 'GET', undefined, guest)).data.voteCount, undefined);
+  assert.equal((await call(code + '/state', 'GET', undefined, guest)).data.voteCount, 1);
   assert.equal(cast.guests, 1);
   assert.equal(cast.members, state.members);
   assert.equal((await hostVote(1, 0)).status, 409);
