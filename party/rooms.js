@@ -123,18 +123,18 @@ function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require(
   }
   router.post('/rooms', entryLimit, async (req, res) => {
     try {
-      const { channels = SOURCE_CHANNELS, previousVideoId } = req.body || {};
+      const { channels = SOURCE_CHANNELS } = req.body || {};
       if (!validChannels(channels)) return res.status(400).json({ error: 'Invalid party channels' });
       const source = forChannels(await catalog(), channels);
       sweep();
       if (rooms.size >= 30) return res.status(429).json({ error: 'All rooms are in use' });
       let code = makeCode();
       while (rooms.has(code)) code = makeCode();
-      const mix = mixSongs(source.songs, []);
-      if (mix.length < 3) return res.status(503).json({ error: 'Too few songs in selected channels' });
-      const queue = mix.filter(clip => clip.id !== previousVideoId);
+      const host = capability(),
+        hostViewer = capability(),
+        queue = mixSongs(source.songs, []);
+      if (queue.length < 3) return res.status(503).json({ error: 'Too few songs in selected channels' });
       const now = queue.shift();
-      const host = capability(), hostViewer = capability();
       const room = {
         code,
         host,
