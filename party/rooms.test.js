@@ -247,7 +247,7 @@ test('summarizes unique guests and peak presence once when a room closes or expi
 
 test('channel selection isolates rooms and survives a fresh shuffle', async t => {
   const songs = ['rock', 'hiphop', '1980s'].flatMap(source =>
-    Array.from({length:12}, (_, i) => ({source, title:source + i, id:source + i})));
+    Array.from({length:12}, (_, i) => ({source, title:source + i, id:(source + i).padEnd(11, '_')})));
   const app = express();
   app.use(createPartyRouter(async () => ({songs, bumpers:[]})));
   const server = app.listen(0, '127.0.0.1');
@@ -274,4 +274,15 @@ test('channel selection isolates rooms and survives a fresh shuffle', async t =>
       }
     }
   }
+
+  const previousVideoId = songs[0].id;
+  const {state: lobby, token} = await (await post('rooms', {channels: ['rock'], previousVideoId})).json();
+  const event = async (action, remaining) =>
+    (await post(lobby.code + '/event', {action, play: 1, remaining}, token)).json();
+  const loading = await event('begin');
+  assert.notEqual(loading.now.id, previousVideoId);
+  assert.equal(loading.now.source, 'rock');
+  const open = await event('playing', 120);
+  assert.equal(open.options.length, 2);
+  assert.ok(open.options.every(title => title.startsWith('rock')));
 });
