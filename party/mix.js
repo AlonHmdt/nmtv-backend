@@ -39,12 +39,23 @@ function createCatalog(loadBlock) {
     const songs = [],
       bumpers = [];
     for (const [index, block] of blocks.entries()) {
+      const byVideo = new Map();
       for (const item of block.items) {
         if (!item || !/^[\w-]{11}$/.test(item.id)) continue;
         const title = item.artist && item.song ? item.artist + ' — ' + item.song : item.title || item.song;
         if (item.isBumper) bumpers.push({ id: item.id, title: 'Station break', bumper: true, source: SOURCE_CHANNELS[index] });
-        else if (title) songs.push({ id: item.id, title, artist:item.artist, song:item.song, year:item.year, source: SOURCE_CHANNELS[index] });
+        else if (title) {
+          const source = SOURCE_CHANNELS[index];
+          const playlistIds = item.playlistIds ?? [item.playlistId ?? block.playlistId ?? source];
+          const existing = byVideo.get(item.id);
+          if (existing) {
+            existing.playlistIds = [...new Set([...existing.playlistIds, ...playlistIds])];
+          } else {
+            byVideo.set(item.id, { id: item.id, title, artist:item.artist, song:item.song, year:item.year, source, playlistIds });
+          }
+        }
       }
+      songs.push(...byVideo.values());
     }
     if (new Set(songs.map((song) => song.id)).size < 8) throw Error('Too few distinct songs for a party');
     cache = { songs, bumpers, at: Date.now() };
@@ -85,8 +96,49 @@ function refill(room) {
   room.queue = room.queue.concat(mixSongs(room.catalog.songs, excluded));
 }
 
+function selectPair(room) {
+  const appearances = new Map();
+  for (const id of (room.recentBallots ?? []).flat()) {
+    appearances.set(id, (appearances.get(id) ?? 0) + 1);
+  }
+
+  // Keep the shuffled queue order for equally represented playlists.
+  function takeSong(preferred, avoid) {
+    let bestIndex = 0;
+    let playlistId;
+    let lowest = Infinity;
+    for (const [index, song] of room.queue.entries()) {
+      for (const id of song.playlistIds ?? [song.source]) {
+        if (id === preferred) {
+          room.queue.splice(index, 1);
+          return { ...song, playlistId: id };
+        }
+        const count = id === avoid ? Infinity : (appearances.get(id) ?? 0);
+        if (playlistId === undefined || count < lowest) {
+          lowest = count;
+          bestIndex = index;
+          playlistId = id;
+        }
+      }
+    }
+    const [song] = room.queue.splice(bestIndex, 1);
+    return { ...song, playlistId };
+  }
+
+  const result = room.result;
+  const preferred = result && !result.tied && result.clip.id === room.now.id ? room.now.playlistId : null;
+  const first = takeSong(preferred);
+  const second = takeSong(null, first.playlistId);
+  // The first clip may be the only one shared with another playlist.
+  if (second.playlistId === first.playlistId) {
+    first.playlistId = first.playlistIds?.find(id => id !== second.playlistId) ?? first.playlistId;
+  }
+  room.queue.unshift(...shuffled([first, second]));
+}
+
 function openRound(room) {
   if (room.queue.length < 2) refill(room);
+  if (room.queue.length >= 2) selectPair(room);
   room.votes.clear();
   room.round++;
   room.phase = room.queue.length >= 2 ? 'open' : 'linear';
@@ -109,6 +161,7 @@ function reshuffle(room) {
 function decide(room, draw = randomInt) {
   if (!['open', 'paused'].includes(room.phase)) return;
   const [a, b] = room.queue;
+  room.recentBallots = [...(room.recentBallots ?? []), [a.playlistId, b.playlistId]].slice(-5);
   const counts = [0, 0];
   for (const choice of room.votes.values()) counts[choice]++;
   const tied = counts[0] === counts[1];

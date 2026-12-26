@@ -1,14 +1,48 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { openRound, reshuffle, decide, loadNext } = require('./mix');
+const { createCatalog, openRound, reshuffle, decide, loadNext } = require('./mix');
+
+test('one channel keeps all playlist memberships and offers distinct clips', async () => {
+  const items = Array.from({length: 8}, (_, i) => ({id: String(i).padStart(11, '0'), title: 'Song ' + i, playlistIds: [1]}));
+  const catalog = createCatalog(async channel => ({
+    items: channel === 'rock' ? [...items, {id: items[1].id, title: 'Shared', playlistId: 2}] : [],
+  }));
+  const room = createRoom();
+  room.catalog = await catalog();
+  assert.equal(room.catalog.songs.length, 8);
+  room.now = room.catalog.songs[0];
+  room.queue = room.catalog.songs.slice(1);
+  openRound(room);
+  const pair = room.queue.slice(0, 2);
+  assert.deepEqual(pair.map(song => song.playlistId).sort(), [1, 2]);
+  assert.notEqual(pair[0].id, pair[1].id);
+  assert.equal(pair.find(song => song.playlistId === 2).id, items[1].id);
+});
 
 function createRoom() {
-  const songs = Array.from({ length: 16 }, (_, i) => ({ id: String(i), title: 'Song ' + i, source: 'rock' }));
+  const songs = Array.from({ length: 16 }, (_, i) => ({ id: String(i), title: 'Song ' + i, source: 'rock', playlistIds: ['metal'], playlistId: 'metal' }));
   return {
     catalog: { songs, bumpers: [] }, now: songs[0], queue: songs.slice(1),
     played: new Set([songs[0].id]), blocked: new Set(), restsUntil: new Map(), shutouts: new Map(),
     completedRounds: 0, votes: new Map(), round: 0, phase: 'open', position: 1, play: 1,
   };
+}
+
+for (const votes of [[0, 0, 1], [0, 1], []]) {
+  test(`next ballot follows a clear winner only (votes ${votes.length})`, () => {
+    const room = createRoom();
+    room.queue[1].playlistId = 'punk';
+    room.queue[4].playlistIds = ['indie'];
+    room.queue[5].playlistIds = ['grunge'];
+    room.recentBallots = [['indie', 'metal']];
+    votes.forEach((choice, voter) => room.votes.set(voter, choice));
+    decide(room, () => 0);
+    loadNext(room, 'ended');
+    openRound(room);
+    const playlists = room.queue.slice(0, 2).map(song => song.playlistId).sort();
+    assert.deepEqual(playlists, votes.length === 3 ? ['grunge', 'metal'] : ['grunge', 'indie']);
+    assert.equal(new Set(room.queue.map(song => song.id)).size, 13);
+  });
 }
 
 for (const [name, votes, rest] of [
@@ -69,7 +103,7 @@ for (const votes of [[], [0, 1]]) {
 for (const shuffle of [false, true]) {
   test('no repeat on ballots through a full cycle' + (shuffle ? ' with shuffles' : ''), () => {
     const room = createRoom();
-    const songs = Array.from({length: 84}, (_, i) => ({id: String(i), title: 'Song ' + i, source: 'rock'}));
+    const songs = Array.from({length: 84}, (_, i) => ({id: String(i), title: 'Song ' + i, source: 'rock', playlistIds: ['metal'], playlistId: 'metal'}));
     room.catalog.songs = songs.concat(songs.map(song => ({...song, source: '1990s'})));
     room.catalog.bumpers = [{id: 'break', bumper: true}];
     room.queue = songs.slice(1);

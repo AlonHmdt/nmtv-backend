@@ -292,8 +292,8 @@ function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require(
         room.failures = 0;
         if (!room.now.bumper) {
           room.loserId = null;
-          room.result = null;
           openRound(room);
+          room.result = null;
         }
       } else if (room.phase === 'paused') room.phase = 'open';
       if (room.phase === 'open') {

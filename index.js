@@ -497,11 +497,11 @@ async function getPartyChannel(channel) {
       console.error('[Party] Falling back to YouTube playlists:', error.message);
     }
   }
-  const songs = await getAllChannelVideos(channel, [], true, false);
+  const songs = await getAllChannelVideos(channel, [], true, false, true);
   return {items: insertBumpersIntoBlock(songs, 4)};
 }
 
-async function getAllChannelVideos(channel, customPlaylistIds = [], skipCustom = false, includeBumpers = true) {
+async function getAllChannelVideos(channel, customPlaylistIds = [], skipCustom = false, includeBumpers = true, preserveMemberships = false) {
   const officialPlaylists = CHANNELS[channel];
   if (!officialPlaylists) {
     throw new Error('Channel not found: ' + channel);
@@ -510,7 +510,8 @@ async function getAllChannelVideos(channel, customPlaylistIds = [], skipCustom =
   // Fetch official playlists in parallel (always from cache, instant)
   const officialPromises = officialPlaylists.map(({id}) => getPlaylistVideos(id, null, null, channel));
   const officialResults = await Promise.all(officialPromises);
-  let officialVideos = dedupe(officialResults.flat());
+  // Party ballots need every playlist membership before deduplicating clips.
+  let officialVideos = preserveMemberships ? officialResults.flat() : dedupe(officialResults.flat());
   shuffle(officialVideos);
   let videos;
 
