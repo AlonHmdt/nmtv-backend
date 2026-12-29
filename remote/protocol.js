@@ -50,6 +50,17 @@ const fields = {
   notice: value => ['fullscreen', 'sound', 'play', 'setup', ''].includes(value),
   voteCount: value => Number.isSafeInteger(value) && value >= 0,
   tuning: bool,
+  partyYear: value => value === null || (Number.isInteger(value) && value >= 1000 && value <= 9999),
+  partyPhase: value => ['', 'lobby', 'loading', 'break', 'open', 'paused', 'locked', 'linear', 'stalled'].includes(value),
+  partyStatus: value => ['', 'offline', 'refresh', 'retrying'].includes(value),
+  deadline: value => value === null || (Number.isSafeInteger(value) && value >= 0 && value < 8640000000000000),
+  optionIds: value => Array.isArray(value) && [0, 2].includes(value.length) &&
+    value.every(id => typeof id === 'string' && /^[A-Za-z0-9_-]{11}$/.test(id)),
+  resultTitles: value => Array.isArray(value) && [0, 2].includes(value.length) && value.every(text(768)),
+  resultCounts: value => Array.isArray(value) && [0, 2].includes(value.length) &&
+    value.every(n => Number.isSafeInteger(n) && n >= 0 && n <= 50),
+  winner: value => value === null || value === 0 || value === 1,
+  winnerId: value => typeof value === 'string' && (value === '' || /^[A-Za-z0-9_-]{11}$/.test(value)),
   participants: value => Number.isSafeInteger(value) && value >= 0,
   roomCode: text(64),
   invite: url,

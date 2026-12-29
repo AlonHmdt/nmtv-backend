@@ -102,6 +102,10 @@ function createPartyRouter(catalog, {publicOrigin, findClip, songInfo = require(
       phase: room.phase,
       now: room.phase === 'lobby' ? { title: '' } : room.now,
       options: ['open', 'paused'].includes(room.phase) ? room.queue.slice(0, 2).map((v) => v.title) : [],
+      // Only public IDs for this ballot. Artwork is fetched directly by each phone.
+      ...(['open', 'paused'].includes(room.phase) ? {optionIds: room.queue.slice(0, 2).map(v => v.id)} : {}),
+      ...(room.phase === 'loading' && room.failures > 0 ? {retrying: true} : {}),
+      ...(token !== room.host && now - room.hostSeen > 30_000 ? {hostDelayed: true} : {}),
       // Only the host needs the next IDs while a song starts. Keep the three-failure limit.
       ...(token === room.host && room.phase === 'loading'
         ? { backupIds: room.queue.slice(0, Math.max(0, 2 - room.failures)).map(clip => clip.id) }

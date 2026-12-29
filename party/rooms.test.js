@@ -140,13 +140,18 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   const concurrent = await Promise.all([vote(0, state.round, 1), vote(1, state.round, 1)]);
   assert.deepEqual(concurrent.map((r) => r.status).sort(), [200, 409]);
   const pair = state.options;
+  const guestView = (await call(code + '/state', 'GET', undefined, guest)).data;
+  assert.deepEqual(guestView.optionIds, pair.map(title => songs.find(s => s.title === title).id));
+  assert.deepEqual(state.optionIds, guestView.optionIds);
   await new Promise(resolve=>setTimeout(resolve,110));
   await vote(1, state.round, 2);
   await event('pause');
+  assert.deepEqual(state.optionIds, guestView.optionIds);
   assert.equal((await vote(0, state.round, 3)).status, 409);
   await event('playing', { remaining: 60 });
   await event('playing', {remaining:24});
   assert.equal(state.phase, 'locked');
+  assert.equal(state.optionIds, undefined);
   assert.equal((await vote(0,state.round,3)).status,409);
   const previousPlay = state.play;
   await event('ended');
@@ -173,6 +178,7 @@ test('fresh ballot, concurrent votes, cooldown, bumper, fallback and room closur
   assert.equal(state.now.title, nextPair[draw.winner]);
   await event('error');
   assert.equal(state.now.id, backupId);
+  assert.equal(state.retrying, true);
   assert.equal(state.result, null);
   assert.ok(!nextPair.includes(state.now.title));
   assert.deepEqual(state.backupIds, [secondBackup]);

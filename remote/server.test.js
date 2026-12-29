@@ -289,3 +289,14 @@ test('party selection accepts only music sources and a non-empty distinct state'
     assert.ok(!validPatch({partyChannels}));
   }
 });
+
+test('party display accepts bounded ballot and outcome data, never thumbnail URLs', () => {
+  assert.ok(validPatch({partyYear:1999, partyPhase:'open', partyStatus:'', deadline:Date.now(),
+    optionIds:['abcdefghijk','abc-efg_ijk']}));
+  assert.ok(validPatch({partyPhase:'locked', resultTitles:['Song A','Song B'], resultCounts:[2,3],
+    winner:1, winnerId:'abc-efg_ijk', deadline:null, optionIds:[]}));
+  for (const patch of [{partyYear:0},{partyStatus:'other'},{partyPhase:'unknown'},{deadline:-1},
+    {optionIds:['https://example.com','abcdefghijk']},{winner:2},{resultTitles:['one']},{resultCounts:[-1,3]}]) {
+    assert.equal(validPatch(patch), false);
+  }
+});
